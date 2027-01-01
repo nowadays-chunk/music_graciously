@@ -91,10 +91,11 @@ const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
     const cartItems = useSelector(state => state.cart?.items || []);
     const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
     const [showSearch, setShowSearch] = useState(false);
+    const hasLearningRole = ['teacher', 'student'].includes(user?.role);
     const dashboardHref = user?.role === 'teacher'
         ? '/dashboard/teacher'
         : user?.role === 'student' ? '/dashboard/student' : '/account';
-    const visibleMenuItems = ['teacher', 'student'].includes(user?.role)
+    const visibleMenuItems = hasLearningRole
         ? [
             ...menuItems,
             { label: 'Dashboard', href: dashboardHref, color: 'var(--brutal-yellow)' },
@@ -302,9 +303,11 @@ const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
 
                 {user ? (
                     <>
-                        <Button component={Link} href={dashboardHref} color="inherit" sx={authButtonSx('var(--brutal-paper)')}>
-                            Dashboard
-                        </Button>
+                        {hasLearningRole && (
+                            <Button component={Link} href={dashboardHref} color="inherit" sx={authButtonSx('var(--brutal-paper)')}>
+                                Dashboard
+                            </Button>
+                        )}
                         <Button component={Link} href="/account" color="inherit" sx={authButtonSx('var(--brutal-mint)')}>
                             Account
                         </Button>

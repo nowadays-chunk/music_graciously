@@ -301,6 +301,15 @@ function App({ Component, pageProps }) {
           </List>
         </>
       )}
+      {!user && (
+        <List
+          subheader={<ListSubheader disableSticky sx={{ bgcolor: 'transparent', color: 'var(--brutal-ink)', fontWeight: 900 }}>Account</ListSubheader>}
+          sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1, p: 0, mt: 1 }}
+        >
+          <DrawerNavItem href="/login" label="Log in" onClick={handleDrawerClose} />
+          <DrawerNavItem href="/register" label="Create account" onClick={handleDrawerClose} />
+        </List>
+      )}
 
       <Divider sx={{ mt: 2 }} />
     </DrawerContent>
