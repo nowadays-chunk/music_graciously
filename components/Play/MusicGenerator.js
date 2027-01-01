@@ -72,6 +72,7 @@ export default function MusicGenerator() {
   const [jobStatus, setJobStatus] = useState('idle');
   const [jobProgress, setJobProgress] = useState(0);
   const [jobError, setJobError] = useState('');
+  const [jobResult, setJobResult] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
 
   // Audio Playback
@@ -146,6 +147,7 @@ export default function MusicGenerator() {
 
   const startGeneration = async () => {
     setJobError('');
+    setJobResult(null);
     setJobStatus('queued');
     setJobProgress(0);
     setElapsedTime(0);
@@ -196,13 +198,16 @@ export default function MusicGenerator() {
           const data = await res.json();
           setJobStatus(data.status);
           setJobProgress(data.progress);
+          if (data.result) setJobResult(data.result);
           
           if (data.status === 'finished') {
             clearInterval(interval);
             setJobId(null);
-            fetchProjects();
-            if (selectedProjectId) {
-              selectProject(selectedProjectId);
+            const completedProjectId = data.result?.projectId || selectedProjectId;
+            if (completedProjectId) {
+              setSelectedProjectId(completedProjectId);
+              await fetchProjects();
+              await selectProject(completedProjectId);
             }
           } else if (data.status === 'failed') {
             clearInterval(interval);
@@ -265,27 +270,23 @@ export default function MusicGenerator() {
   const activeProject = projectDetails?.project;
   const activeVersion = projectDetails?.versions?.[0];
 
-  // Dynamic estimate: average run is around 45 seconds on GPU or performance nodes
-  const estRemaining = useMemo(() => {
-    if (jobStatus === 'generating') return Math.max(5, 30 - elapsedTime) + 's';
-    if (jobStatus === 'loading-model') return '15s';
-    if (jobStatus === 'encoding') return '5s';
-    return 'Calculating...';
-  }, [jobStatus, elapsedTime]);
-
-  // Log outputs for worker states
+  // Show only stages acknowledged by the worker's Redis job status.
   const currentLogs = useMemo(() => {
-    const logs = [];
-    if (jobProgress >= 5) logs.push("✔ Preprocessing: Enhanced user text prompt with quality acoustic tags");
-    if (jobProgress >= 20) logs.push("✔ Loading model: Loading pre-trained weights into GPU device memory");
-    if (jobProgress >= 40) logs.push("✔ Generating: Running neural network sound synthesis loops (PyTorch)");
-    if (jobProgress >= 60) logs.push("✔ Decoding: Reconstructing raw floating-point audio data sample arrays");
-    if (jobProgress >= 70) logs.push("✔ Encoding: Running FFmpeg encoding engine to compress WAV to MP3");
-    if (jobProgress >= 85) logs.push("✔ Uploading: Sending audio outputs, waveform vectors, and spectrograms to R2 storage");
-    if (jobProgress >= 95) logs.push("✔ Saving: Registering asset files and project metadata inside DB database");
-    if (jobProgress === 100) logs.push("✔ Success: All project outputs are finished and ready for export!");
-    return logs;
-  }, [jobProgress]);
+    const stages = [
+      ['preprocessing', 5, 'Preparing the user prompt'],
+      ['loading-model', 20, 'Loading the MusicGen model'],
+      ['generating', 40, 'Generating audio'],
+      ['decoding', 60, 'Decoding generated audio'],
+      ['encoding', 70, 'Encoding WAV and MP3 outputs'],
+      ['uploading', 85, 'Uploading generated assets to Cloudflare R2'],
+      ['saving', 95, 'Saving the generated version'],
+    ];
+    return stages.map(([status, progress, label]) => {
+      const complete = jobStatus !== 'failed' && (jobStatus === 'finished' || jobProgress > progress);
+      const marker = complete ? '✔' : jobStatus === status ? '▶' : '○';
+      return `${marker} ${label}`;
+    });
+  }, [jobProgress, jobStatus]);
 
   return (
     <Box sx={{ p: 4, maxWidth: '1700px', mx: 'auto', color: 'var(--brutal-ink)' }}>
@@ -501,7 +502,7 @@ export default function MusicGenerator() {
                   </Stack>
                   <Stack spacing={0.5} sx={{ mb: 2 }}>
                     <Typography variant="caption" sx={{ fontWeight: 800 }}>Elapsed Time: {elapsedTime}s</Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 800 }}>Est. Remaining: {estRemaining}</Typography>
+                    <Typography variant="caption" sx={{ fontWeight: 800 }}>Current stage: {jobStatus}</Typography>
                     <Typography variant="caption" sx={{ fontWeight: 800 }}>Model: facebook/musicgen-small</Typography>
                   </Stack>
                   <Divider sx={{ mb: 1.5, borderColor: 'var(--brutal-ink)' }} />
@@ -518,6 +519,23 @@ export default function MusicGenerator() {
                       <Typography color="error" sx={{ fontWeight: 900, fontSize: '0.8rem' }}>
                         Error: {jobError}
                       </Typography>
+                    </Box>
+                  )}
+                  {jobResult?.url_error && (
+                    <Box sx={{ mt: 1.5, p: 1, border: '2px solid #b26a00', bgcolor: '#fff4e5' }}>
+                      <Typography sx={{ fontWeight: 800, fontSize: '0.8rem' }}>
+                        Generated audio was saved, but a download link could not be created: {jobResult.url_error}
+                      </Typography>
+                    </Box>
+                  )}
+                  {(jobResult?.urls?.audio_mp3 || jobResult?.urls?.audio_wav) && (
+                    <Box sx={{ mt: 1.5 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 900, mb: 0.5 }}>Generated audio</Typography>
+                      <audio
+                        controls
+                        src={jobResult.urls.audio_mp3 || jobResult.urls.audio_wav}
+                        style={{ width: '100%' }}
+                      />
                     </Box>
                   )}
                 </CardContent>

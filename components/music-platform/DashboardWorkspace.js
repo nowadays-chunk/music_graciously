@@ -55,7 +55,12 @@ function JobList({ title, jobs, kind }) {
               </Stack>
               <LinearProgress variant="determinate" value={Math.max(0, Math.min(100, Number(job.progress || 0)))} />
               <Typography variant="caption">{job.id}</Typography>
-              {job.error_message && <Alert severity="error">{job.error_message}</Alert>}
+              {(job.error_message || (job.status === 'failed' && job.message)) && (
+                <Alert severity="error">{job.error_message || job.message}</Alert>
+              )}
+              {kind === 'music' && job.result?.urls?.audio_mp3 && (
+                <audio controls src={job.result.urls.audio_mp3} style={{ width: '100%' }} />
+              )}
             </Stack>
           ))}
         </Stack>
