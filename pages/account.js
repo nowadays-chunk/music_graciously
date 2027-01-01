@@ -96,6 +96,14 @@ export default function AccountPage() {
                   <Divider sx={{ borderColor: 'var(--brutal-ink)', borderBottomWidth: 3 }} />
 
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                    <Button
+                      component={Link}
+                      href={user.role === 'teacher' ? '/dashboard/teacher' : '/dashboard/student'}
+                      variant="contained"
+                      sx={{ fontWeight: 950 }}
+                    >
+                      {user.role === 'teacher' ? 'Teacher dashboard' : 'Student dashboard'}
+                    </Button>
                     <Button component={Link} href="/download_links" variant="contained" sx={{ fontWeight: 950 }}>
                       Download links
                     </Button>

@@ -1,0 +1,124 @@
+import React, { useEffect, useState } from 'react';
+import Head from 'next/head';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Stack,
+  Typography,
+} from '@mui/material';
+import Link from 'next/link';
+import PlatformShell from './PlatformShell';
+import { fetchStudentDashboard, fetchTeacherDashboard } from '../../lib/musicGraciouslyApi';
+import useAuthenticatedUser from '../../lib/useAuthenticatedUser';
+
+function pageContent(mode, role, dashboard) {
+  const assignments = dashboard?.assignments || [];
+  if (mode === 'assignments') return assignments;
+  if (role === 'teacher') {
+    return (dashboard?.submissions || []).filter((submission) => submission.status === 'submitted');
+  }
+  return assignments.filter(
+    (assignment) => !['submitted', 'reviewed'].includes(assignment.submission_status),
+  );
+}
+
+export default function RoleListPage({ mode }) {
+  const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser();
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const role = user?.role;
+  const isTeacher = role === 'teacher';
+
+  useEffect(() => {
+    if (!user?.id || !['teacher', 'student'].includes(user.role)) return;
+    let active = true;
+    setLoading(true);
+    setError('');
+    const load = isTeacher ? fetchTeacherDashboard : fetchStudentDashboard;
+    load(user.id)
+      .then((data) => {
+        if (active) setDashboard(data);
+      })
+      .catch((loadError) => {
+        if (active) {
+          setError(loadError?.response?.data?.detail || loadError.message || 'Unable to load this page.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.role, isTeacher]);
+
+  const items = pageContent(mode, role, dashboard);
+  const isTasksPage = mode === 'tasks';
+  const title = isTasksPage ? 'Tasks' : 'Assignments';
+  const subtitle = isTasksPage
+    ? (isTeacher ? 'Review student submissions that need your attention.' : 'Keep track of assignments you still need to submit.')
+    : (isTeacher ? 'Manage the assignments published to your classrooms.' : 'View assignments from your enrolled classrooms.');
+
+  return (
+    <>
+      <Head><title>{title} | Music Graciously</title></Head>
+      <PlatformShell userRole={role} title={title} subtitle={subtitle}>
+        <Stack spacing={2}>
+          {authLoading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
+          {authError && <Alert severity="error" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
+          {error && <Alert severity="error">{error}</Alert>}
+          {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
+          {user && !['teacher', 'student'].includes(role) && (
+            <Alert severity="info">Learning workspaces are available to student and teacher accounts.</Alert>
+          )}
+          {dashboard && !loading && (
+            items.length ? items.map((item) => {
+              const task = isTasksPage;
+              const name = task && isTeacher
+                ? `${item.student_name || 'Student'} · ${item.assignment_title || 'Assignment'}`
+                : item.title || item.assignment_title || 'Assignment';
+              const status = task && isTeacher ? item.status : (item.submission_status || item.status || 'published');
+              return (
+                <Card key={item.id} sx={{ border: '3px solid var(--brutal-ink, #111)', bgcolor: 'white' }}>
+                  <CardContent>
+                    <Stack spacing={1}>
+                      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                        <Typography variant="h6" sx={{ fontWeight: 900 }}>{name}</Typography>
+                        <Chip label={status} size="small" />
+                      </Stack>
+                      <Typography variant="body2">
+                        {item.classroom_name || 'Classroom'}
+                        {item.due_at ? ` · Due ${new Date(item.due_at).toLocaleDateString()}` : ''}
+                      </Typography>
+                      {item.description && <Typography>{item.description}</Typography>}
+                      {item.teacher_feedback && <Alert severity="info">Teacher feedback: {item.teacher_feedback}</Alert>}
+                      {task && isTeacher && item.practice_seconds != null && (
+                        <Typography variant="body2">
+                          {Math.round(Number(item.practice_seconds) / 60)} minutes practiced
+                        </Typography>
+                      )}
+                    </Stack>
+                  </CardContent>
+                </Card>
+              );
+            }) : <Alert severity="info">{isTasksPage ? 'You have no outstanding tasks.' : 'No assignments yet.'}</Alert>
+          )}
+          {!authLoading && !authError && !dashboard && !loading && !error && user && ['teacher', 'student'].includes(role) && (
+            <Alert severity="info">Loading your {title.toLowerCase()}...</Alert>
+          )}
+          {dashboard && (
+            <Button component={Link} href={isTeacher ? '/dashboard/teacher' : '/dashboard/student'} sx={{ alignSelf: 'flex-start', fontWeight: 900 }}>
+              Back to dashboard
+            </Button>
+          )}
+        </Stack>
+      </PlatformShell>
+    </>
+  );
+}

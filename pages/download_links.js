@@ -1,14 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import {
-    Container,
-    Typography,
+    Alert,
     Box,
     Button,
+    CircularProgress,
+    Container,
+    Typography,
     TextField,
     Card,
     CardContent,
 } from '@mui/material';
+import { useRouter } from 'next/router';
+import useAuthenticatedUser from '../lib/useAuthenticatedUser';
 
 const DOWNLOAD_LINKS_KEY = 'secure_download_links';
 
@@ -23,6 +27,8 @@ const readStoredDownloadLinks = () => {
 };
 
 const DownloadLinksPage = () => {
+    const router = useRouter();
+    const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser();
     const [links, setLinks] = useState([]);
     const [emailFilter, setEmailFilter] = useState('');
 
@@ -42,6 +48,9 @@ const DownloadLinksPage = () => {
                 <title>Download Links | Guitar Sheets Store</title>
             </Head>
 
+            {authLoading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
+            {authError && <Alert severity="error" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
+            {user && !authLoading && <>
             <Typography variant="h4" gutterBottom fontWeight="bold">
                 Your Download Links
             </Typography>
@@ -150,6 +159,8 @@ const DownloadLinksPage = () => {
                     </Card>
                 ))
             )}
+            <Button sx={{ mt: 3 }} onClick={() => router.push('/account')}>Back to account</Button>
+            </>}
         </Container>
     );
 };

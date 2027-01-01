@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import Head from 'next/head';
-import { Alert, Button, Card, CardContent, Grid, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Card, CardContent, CircularProgress, Grid, Stack, TextField, Typography } from '@mui/material';
 import PlatformShell from '../components/music-platform/PlatformShell';
 import { createClassroom } from '../lib/musicGraciouslyApi';
+import useAuthenticatedUser from '../lib/useAuthenticatedUser';
 
 export default function ClassroomsPage() {
-  const [form, setForm] = useState({ teacher_id: process.env.NEXT_PUBLIC_DEMO_TEACHER_ID || '', name: '', instrument: '', description: '', price_cents: 0 });
+  const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('teacher');
+  const [form, setForm] = useState({ name: '', instrument: '', description: '', price_cents: 0 });
   const [created, setCreated] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,7 +22,7 @@ export default function ClassroomsPage() {
     setError('');
     setLoading(true);
     try {
-      const data = await createClassroom(form);
+      const data = await createClassroom({ ...form, teacher_id: user.id });
       setCreated(data.classroom);
     } catch (err) {
       setError(err?.response?.data?.detail || err.message || 'Unable to create classroom.');
@@ -32,7 +34,10 @@ export default function ClassroomsPage() {
   return (
     <>
       <Head><title>Classrooms | Music Graciously</title></Head>
-      <PlatformShell title="Classrooms" subtitle="Create online music classrooms, enroll students, assign transcription-powered exercises, and review practice time.">
+      <PlatformShell userRole="teacher" title="Classrooms" subtitle="Create online music classrooms, enroll students, assign transcription-powered exercises, and review practice time.">
+        {authLoading && <Stack alignItems="center" sx={{ py: 6 }}><CircularProgress /></Stack>}
+        {authError && <Alert severity="error" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
+        {user && !authLoading && (
         <Grid container spacing={3}>
           <Grid item xs={12} md={6}>
             <Card sx={{ border: '4px solid var(--brutal-ink)', boxShadow: '8px 8px 0 var(--brutal-ink)', bgcolor: 'white' }}>
@@ -41,7 +46,6 @@ export default function ClassroomsPage() {
                   <Typography variant="h4" sx={{ fontWeight: 950 }}>Create a classroom</Typography>
                   {error && <Alert severity="error">{error}</Alert>}
                   {created && <Alert severity="success">Created classroom: {created.name}</Alert>}
-                  <TextField label="Teacher ID" name="teacher_id" value={form.teacher_id} onChange={update} required />
                   <TextField label="Classroom name" name="name" value={form.name} onChange={update} required />
                   <TextField label="Instrument" name="instrument" value={form.instrument} onChange={update} />
                   <TextField label="Description" name="description" value={form.description} onChange={update} multiline minRows={3} />
@@ -66,6 +70,7 @@ export default function ClassroomsPage() {
             </Card>
           </Grid>
         </Grid>
+        )}
       </PlatformShell>
     </>
   );

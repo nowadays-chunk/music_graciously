@@ -3,7 +3,11 @@ import Head from 'next/head';
 import { Stack, Typography } from '@mui/material';
 import { useRouter } from 'next/router';
 import AuthPanel, { AuthFooterLink, AuthSubmitButton, AuthTextField } from '../components/Auth/AuthPanel';
-import { persistAuthResponse, verifyEmail } from '../lib/authClient';
+import {
+  authenticatedRedirectPath,
+  persistAuthResponse,
+  verifyEmail,
+} from '../lib/authClient';
 
 export default function VerifyEmailPage() {
   const router = useRouter();
@@ -28,8 +32,8 @@ export default function VerifyEmailPage() {
       const response = await verifyEmail({ email: email.trim().toLowerCase(), code: code.trim() });
       persistAuthResponse(response);
       window.localStorage.removeItem('music_graciously_pending_email');
-      setSuccess('Email verified. Redirecting to your account...');
-      router.push('/account');
+      setSuccess('Email verified. Redirecting to your dashboard...');
+      router.push(authenticatedRedirectPath(response.user?.role, router.query.next));
     } catch (err) {
       setError(err.message || 'Unable to verify your email.');
     } finally {

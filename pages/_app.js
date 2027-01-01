@@ -32,6 +32,7 @@ import Head from 'next/head';
 import Footer from '../components/Partials/Footer';
 import SpreadingSearch from '../components/Search/SpreadingSearch';
 import GlamourPreviewDataUrlHydrator from '../components/Graphics/GlamourPreviewDataUrlHydrator';
+import useStoredUser from '../lib/useStoredUser';
 
 const mainFont = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['300', '400', '500', '600', '700', '800'] });
 const drawerWidth = 360;
@@ -180,8 +181,28 @@ const drawerItems = [
   { type: 'link', label: '📚 References', href: '/references' },
 ];
 
+function workspaceDrawerItems(user) {
+  if (user?.role === 'teacher') {
+    return [
+      { label: 'Teacher Dashboard', href: '/dashboard/teacher' },
+      { label: 'Assignments', href: '/assignments' },
+      { label: 'Tasks to review', href: '/tasks' },
+      { label: 'Classrooms', href: '/classrooms' },
+    ];
+  }
+  if (user?.role === 'student') {
+    return [
+      { label: 'Student Dashboard', href: '/dashboard/student' },
+      { label: 'Assignments', href: '/assignments' },
+      { label: 'My tasks', href: '/tasks' },
+    ];
+  }
+  return [];
+}
+
 function App({ Component, pageProps }) {
   const router = useRouter();
+  const user = useStoredUser();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pageLoading, setPageLoading] = useState(false);
   const isHomepage = router.pathname === '/';
@@ -265,6 +286,21 @@ function App({ Component, pageProps }) {
           <DrawerNavItem key={item.href} href={item.href} label={item.label} onClick={handleDrawerClose} sx={item.sx} />
         ))}
       </List>
+
+      {user && (
+        <>
+          <Divider sx={{ mt: 2 }} />
+          <List
+            subheader={<ListSubheader disableSticky sx={{ bgcolor: 'transparent', color: 'var(--brutal-ink)', fontWeight: 900 }}>Your workspace</ListSubheader>}
+            sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1, p: 0, mt: 1 }}
+          >
+            {workspaceDrawerItems(user).map((item) => (
+              <DrawerNavItem key={item.href} href={item.href} label={item.label} onClick={handleDrawerClose} />
+            ))}
+            <DrawerNavItem href="/account" label="Account" onClick={handleDrawerClose} />
+          </List>
+        </>
+      )}
 
       <Divider sx={{ mt: 2 }} />
     </DrawerContent>

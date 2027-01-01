@@ -15,8 +15,15 @@ import MenuIcon from '@mui/icons-material/Menu';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import CloseIcon from '@mui/icons-material/Close';
 import { styled } from '@mui/material/styles';
+import { useRouter } from 'next/router';
 import { toggleCart } from '../../redux/actions/cartActions';
 import SpreadingSearch from '../Search/SpreadingSearch';
+import {
+    clearAuthState,
+    logoutAccount,
+    readAuthState,
+} from '../../lib/authClient';
+import useStoredUser from '../../lib/useStoredUser';
 
 const AppBarStyled = styled(AppBar, {
     shouldForwardProp: (prop) => prop !== 'open',
@@ -79,9 +86,32 @@ const authButtonSx = (bgcolor) => ({
 
 const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
     const dispatch = useDispatch();
+    const router = useRouter();
+    const user = useStoredUser();
     const cartItems = useSelector(state => state.cart?.items || []);
     const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
     const [showSearch, setShowSearch] = useState(false);
+    const dashboardHref = user?.role === 'teacher'
+        ? '/dashboard/teacher'
+        : user?.role === 'student' ? '/dashboard/student' : '/account';
+    const visibleMenuItems = ['teacher', 'student'].includes(user?.role)
+        ? [
+            ...menuItems,
+            { label: 'Dashboard', href: dashboardHref, color: 'var(--brutal-yellow)' },
+            { label: 'Assignments', href: '/assignments', color: 'var(--brutal-mint)' },
+            { label: 'Tasks', href: '/tasks', color: 'var(--brutal-pink)' },
+        ]
+        : menuItems;
+
+    const handleLogout = async () => {
+        try {
+            await logoutAccount(readAuthState()?.refreshToken);
+        } catch (_error) {
+            // Clear the local session even if the refresh token has already expired.
+        }
+        clearAuthState();
+        router.push('/login');
+    };
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -198,7 +228,7 @@ const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
                             '&::-webkit-scrollbar-thumb': { background: 'var(--brutal-ink)' },
                         }}
                     >
-                        {menuItems.map(item => (
+                        {visibleMenuItems.map(item => (
                             <Button key={item.href} component={Link} href={item.href} sx={navButtonSx(item.color)}>
                                 {item.label}
                             </Button>
@@ -270,12 +300,28 @@ const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
                     /
                 </Box>
 
-                <Button component={Link} href="/login" color="inherit" sx={authButtonSx('var(--brutal-paper)')}>
-                    Login
-                </Button>
-                <Button component={Link} href="/register" color="inherit" sx={authButtonSx('var(--brutal-mint)')}>
-                    Sign up
-                </Button>
+                {user ? (
+                    <>
+                        <Button component={Link} href={dashboardHref} color="inherit" sx={authButtonSx('var(--brutal-paper)')}>
+                            Dashboard
+                        </Button>
+                        <Button component={Link} href="/account" color="inherit" sx={authButtonSx('var(--brutal-mint)')}>
+                            Account
+                        </Button>
+                        <Button onClick={handleLogout} color="inherit" sx={authButtonSx('var(--brutal-pink)')}>
+                            Log out
+                        </Button>
+                    </>
+                ) : (
+                    <>
+                        <Button component={Link} href="/login" color="inherit" sx={authButtonSx('var(--brutal-paper)')}>
+                            Login
+                        </Button>
+                        <Button component={Link} href="/register" color="inherit" sx={authButtonSx('var(--brutal-mint)')}>
+                            Sign up
+                        </Button>
+                    </>
+                )}
 
                 <Button
                     component={Link}

@@ -2,16 +2,16 @@ import React from 'react';
 import Link from 'next/link';
 import { Box, Button, Container, Stack, Typography } from '@mui/material';
 
-const navItems = [
-  { href: '/dashboard/teacher', label: 'Teacher Dashboard' },
-  { href: '/dashboard/student', label: 'Student Dashboard' },
-  { href: '/classrooms', label: 'Classrooms' },
-  { href: '/transcriber', label: 'Transcriber' },
-  { href: '/wallet', label: 'Wallet' },
-  { href: '/ai-score-editor', label: 'AI Editor' },
-];
+export default function PlatformShell({ title, subtitle, children, actions, userRole }) {
+  const dashboardHref = userRole === 'teacher' ? '/dashboard/teacher' : '/dashboard/student';
+  const navItems = ['teacher', 'student'].includes(userRole) ? [
+    { href: dashboardHref, label: 'Dashboard' },
+    { href: '/assignments', label: 'Assignments' },
+    { href: '/tasks', label: 'Tasks' },
+    ...(userRole === 'teacher' ? [{ href: '/classrooms', label: 'Classrooms' }] : []),
+    { href: '/transcriber', label: 'Transcriber' },
+  ] : [];
 
-export default function PlatformShell({ title, subtitle, children, actions }) {
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'var(--brutal-paper, #fffaf0)' }}>
       <Box sx={{ borderBottom: '4px solid var(--brutal-ink, #111)', bgcolor: 'var(--brutal-yellow, #ffd400)' }}>

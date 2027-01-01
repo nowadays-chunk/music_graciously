@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { Stack, Typography } from '@mui/material';
 import { useRouter } from 'next/router';
 import AuthPanel, { AuthFooterLink, AuthSubmitButton, AuthTextField } from '../components/Auth/AuthPanel';
-import { loginAccount, persistAuthResponse } from '../lib/authClient';
+import {
+  authenticatedRedirectPath,
+  loginAccount,
+  persistAuthResponse,
+} from '../lib/authClient';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,18 +34,20 @@ export default function LoginPage() {
 
       if (response.requiresEmailVerification) {
         setSuccess(response.message || 'Verification code sent.');
-        router.push(`/verify-email?email=${encodeURIComponent(form.email)}`);
+        const next = typeof router.query.next === 'string' ? `&next=${encodeURIComponent(router.query.next)}` : '';
+        router.push(`/verify-email?email=${encodeURIComponent(form.email)}${next}`);
         return;
       }
 
       if (response.requiresTwoFactor) {
         setSuccess(response.message || 'Two-factor code sent.');
-        router.push(`/two-factor?email=${encodeURIComponent(form.email)}`);
+        const next = typeof router.query.next === 'string' ? `&next=${encodeURIComponent(router.query.next)}` : '';
+        router.push(`/two-factor?email=${encodeURIComponent(form.email)}${next}`);
         return;
       }
 
       persistAuthResponse(response);
-      router.push(router.query.next || '/account');
+      router.push(authenticatedRedirectPath(response.user?.role, router.query.next));
     } catch (err) {
       setError(err.message || 'Unable to sign in.');
     } finally {

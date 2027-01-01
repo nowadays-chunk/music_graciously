@@ -7,7 +7,11 @@ import AuthPanel, {
   AuthSubmitButton,
   AuthTextField,
 } from '../components/Auth/AuthPanel';
-import { persistAuthResponse, verifyLogin } from '../lib/authClient';
+import {
+  authenticatedRedirectPath,
+  persistAuthResponse,
+  verifyLogin,
+} from '../lib/authClient';
 
 export default function TwoFactorPage() {
   const router = useRouter();
@@ -50,9 +54,9 @@ export default function TwoFactorPage() {
         window.localStorage.removeItem('music_graciously_pending_email');
       }
 
-      setSuccess('Login verified. Redirecting to your account...');
+      setSuccess('Login verified. Redirecting to your dashboard...');
 
-      router.push(router.query.next || '/account');
+      router.push(authenticatedRedirectPath(response.user?.role, router.query.next));
     } catch (err) {
       setError(err.message || 'Unable to verify your login code.');
     } finally {
