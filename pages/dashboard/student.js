@@ -5,7 +5,7 @@ import PlatformShell from '../../components/music-platform/PlatformShell';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
 import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
 import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
-import useAuthenticatedUser from '../../lib/useAuthenticatedUser';
+import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
 export default function StudentDashboardPage() {
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('student');
