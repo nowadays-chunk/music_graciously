@@ -3,7 +3,7 @@ import Head from 'next/head';
 import { Alert, Button, Card, CardContent, CircularProgress, Grid, Stack, TextField, Typography } from '@mui/material';
 import PlatformShell from '../components/music-platform/PlatformShell';
 import { createClassroom } from '../lib/musicGraciouslyApi';
-import useAuthenticatedUser from '../lib/useAuthenticatedUser';
+import useAuthenticatedUser from '../lib/useAuthenticatedUser.js';
 
 export default function ClassroomsPage() {
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('teacher');
