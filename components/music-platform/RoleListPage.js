@@ -14,7 +14,7 @@ import {
 import Link from 'next/link';
 import PlatformShell from './PlatformShell';
 import { fetchStudentDashboard, fetchTeacherDashboard } from '../../lib/musicGraciouslyApi';
-import useAuthenticatedUser from '../../lib/useAuthenticatedUser';
+import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
 function pageContent(mode, role, dashboard) {
   const assignments = dashboard?.assignments || [];
