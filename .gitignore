@@ -6,6 +6,9 @@
 .pnp.js
 /chrome-profile
 /lib
+!/lib/
+!/lib/useAuthenticatedUser.js
+!/lib/useStoredUser.js
 
 # testing
 /coverage
