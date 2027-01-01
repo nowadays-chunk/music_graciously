@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { Alert, Box, Button, CircularProgress, Stack, TextField } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
+import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
 import { fetchTeacherDashboard } from '../../lib/musicGraciouslyApi';
 
 const DEMO_TEACHER_ID = process.env.NEXT_PUBLIC_DEMO_TEACHER_ID || '';
@@ -54,7 +55,12 @@ export default function TeacherDashboardPage() {
         <Stack spacing={3}>
           {error && <Alert severity="error">{error}</Alert>}
           {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
-          {dashboard && <DashboardGrid counts={dashboard.counts} classrooms={dashboard.classrooms} />}
+          {dashboard && (
+            <Stack spacing={4}>
+              <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
+              <DashboardWorkspace role="teacher" dashboard={dashboard} userId={queryId} onRefresh={() => loadDashboard(queryId)} />
+            </Stack>
+          )}
           {!dashboard && !loading && !error && <Alert severity="info">Enter a teacher id to load the workspace.</Alert>}
         </Stack>
       </PlatformShell>

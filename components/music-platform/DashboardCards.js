@@ -30,14 +30,29 @@ export function ClassroomCard({ classroom }) {
   );
 }
 
-export function DashboardGrid({ counts = {}, classrooms = [] }) {
+export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], analytics = {} }) {
+  const stats = role === 'teacher'
+    ? [
+      { label: 'Classrooms', value: counts.teacher_classrooms, helper: 'Classes you manage' },
+      { label: 'Active students', value: analytics.active_students, helper: 'Enrolled across your classrooms' },
+      { label: 'Assignments', value: counts.teacher_assignments, helper: 'Draft or published' },
+      { label: 'To review', value: analytics.pending_submissions, helper: 'Student submissions' },
+    ]
+    : [
+      { label: 'Classrooms', value: counts.student_classrooms, helper: 'Classes you attend' },
+      { label: 'Assignments', value: analytics.assigned_assignments, helper: 'Published for your classes' },
+      { label: 'Practice hours', value: (Number(analytics.practice_seconds || 0) / 3600).toFixed(1), helper: 'Total logged practice' },
+      { label: 'Practice sessions', value: analytics.sessions_this_week, helper: 'This week' },
+    ];
+
   return (
     <Stack spacing={4}>
       <Grid container spacing={3}>
-        <Grid item xs={12} md={3}><StatCard label="Teacher classes" value={counts.teacher_classrooms} helper="Classes you manage" /></Grid>
-        <Grid item xs={12} md={3}><StatCard label="Student classes" value={counts.student_classrooms} helper="Classes you attend" /></Grid>
-        <Grid item xs={12} md={3}><StatCard label="Assignments" value={counts.teacher_assignments} helper="Draft or published" /></Grid>
-        <Grid item xs={12} md={3}><StatCard label="Transcriptions" value={counts.transcription_jobs} helper="AI score jobs" /></Grid>
+        {stats.map((stat) => (
+          <Grid item xs={12} sm={6} md={3} key={stat.label}>
+            <StatCard label={stat.label} value={stat.value} helper={stat.helper} />
+          </Grid>
+        ))}
       </Grid>
 
       <Box>

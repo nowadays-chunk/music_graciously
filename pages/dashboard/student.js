@@ -3,12 +3,14 @@ import Head from 'next/head';
 import { Alert, Box, Button, CircularProgress, Stack, TextField } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
+import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
 import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
 
 const DEMO_STUDENT_ID = process.env.NEXT_PUBLIC_DEMO_STUDENT_ID || '';
 
 export default function StudentDashboardPage() {
   const [studentId, setStudentId] = useState(DEMO_STUDENT_ID);
+  const [queryId, setQueryId] = useState(DEMO_STUDENT_ID);
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -19,6 +21,7 @@ export default function StudentDashboardPage() {
       return;
     }
     setLoading(true);
+    setQueryId(id);
     setError('');
     try {
       const data = await fetchStudentDashboard(id);
@@ -53,7 +56,12 @@ export default function StudentDashboardPage() {
         <Stack spacing={3}>
           {error && <Alert severity="error">{error}</Alert>}
           {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
-          {dashboard && <DashboardGrid counts={dashboard.counts} classrooms={dashboard.classrooms} />}
+          {dashboard && (
+            <Stack spacing={4}>
+              <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
+              <DashboardWorkspace role="student" dashboard={dashboard} userId={queryId} onRefresh={() => loadDashboard(queryId)} />
+            </Stack>
+          )}
           {!dashboard && !loading && !error && <Alert severity="info">Enter a student id to load the workspace.</Alert>}
         </Stack>
       </PlatformShell>
