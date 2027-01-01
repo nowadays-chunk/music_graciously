@@ -23,7 +23,7 @@ import {
     logoutAccount,
     readAuthState,
 } from '../../lib/authClient';
-import useStoredUser from '../../lib/useStoredUser';
+import useStoredUser from '../../lib/useStoredUser.js';
 
 const AppBarStyled = styled(AppBar, {
     shouldForwardProp: (prop) => prop !== 'open',
