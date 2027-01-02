@@ -486,7 +486,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                     <Card variant="outlined" sx={{ bgcolor: "#fafafa" }}>
                       <CardContent sx={{ py: 1.5, "&:last-child": { pb: 1.5 } }}>
                         <Typography fontWeight={900} variant="subtitle2">Latest instrument exercise assessment</Typography>
-                        {getExerciseInstrument(submission) && <Chip size="small" label={getExerciseInstrument(submission)} sx={{ alignSelf: "flex-start", mb: 1 }} />
+                        {getExerciseInstrument(submission) && <Chip size="small" label={getExerciseInstrument(submission)} sx={{ alignSelf: "flex-start", mb: 1 }} />}
                         <Stack direction="row" flexWrap="wrap" gap={1} sx={{ my: 1 }}>
                           <Chip size="small" label={'Note match: ' + getExerciseAssessment(submission).pitch_accuracy_percent + '%'} />
                           <Chip size="small" label={'Matched: ' + getExerciseAssessment(submission).matched_note_count + '/' + getExerciseAssessment(submission).expected_note_count} />
