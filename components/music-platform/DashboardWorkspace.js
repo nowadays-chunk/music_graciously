@@ -102,7 +102,7 @@ function FieldCard({ title, children }) {
   );
 }
 
-export default function DashboardWorkspace({ role, dashboard, userId, onRefresh }) {
+export default function DashboardWorkspace({ role, dashboard, userId, onRefresh, section = 'all' }) {
   const isTeacher = role === 'teacher';
   const [classrooms, setClassrooms] = useState(dashboard.classrooms || []);
   const assignments = dashboard.assignments || [];
@@ -267,7 +267,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
 
       <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="flex-start" sx={{ minWidth: 0 }}>
-        {isTeacher && (
+        {isTeacher && (section==='all'||section==='classrooms') && (
           <>
             <Grid item xs={12} md={6}>
               <FieldCard title="Step 1 · Create a classroom">
@@ -309,26 +309,6 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                 ))}
               </FieldCard>
             </Grid>
-            <Grid item xs={12} md={6}>
-              <FieldCard title="Step 2 · Create and publish an assignment">
-                {classrooms.length === 0 && <Alert severity="info">First create a classroom in Step 1. Once it appears here, you can create and assign work to that class.</Alert>}
-                <TextField select label="Classroom" name="classroom_id" value={assignmentForm.classroom_id} onChange={updateAssignment} required disabled={classrooms.length === 0}>
-                  <MenuItem value="">Select a classroom</MenuItem>
-                  {classrooms.map((classroom) => <MenuItem key={classroom.id} value={classroom.id}>{classroom.name}</MenuItem>)}
-                </TextField>
-                <TextField label="Assignment title" name="title" value={assignmentForm.title} onChange={updateAssignment} required />
-                <TextField label="Instructions" name="description" value={assignmentForm.description} onChange={updateAssignment} multiline minRows={2} />
-                <TextField label="Due date" name="due_at" type="datetime-local" value={assignmentForm.due_at} onChange={updateAssignment} InputLabelProps={{ shrink: true }} />
-                <Button
-                  variant="contained"
-                  disabled={busy || !classrooms.length || !assignmentForm.classroom_id || !assignmentForm.title.trim()}
-                  onClick={() => runAction(createAssignmentFromDashboard, 'Assignment published.')}
-                  sx={{ fontWeight: 900 }}
-                >
-                  Publish assignment
-                </Button>
-              </FieldCard>
-            </Grid>
             <Grid item xs={12}>
               <FieldCard title="Classroom announcement">
                 <TextField select label="Classroom" value={announcementForm.classroom_id} onChange={(event) => setAnnouncementForm((current) => ({ ...current, classroom_id: event.target.value }))}>
@@ -350,14 +330,15 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
           </>
         )}
 
-        {!isTeacher && (
+        {!isTeacher && (section==='all'||section==='practice') && (
           <>
             <Grid item xs={12} md={7}>
               <FieldCard title="Log a practice session">
-                <TextField select label="Assignment (optional)" name="assignment_id" value={practiceForm.assignment_id} onChange={updatePractice}>
-                  <MenuItem value="">Independent practice</MenuItem>
-                  {assignments.map((assignment) => <MenuItem key={assignment.id} value={assignment.id}>{assignment.title}</MenuItem>)}
+                <TextField select label="Assignment (optional)" displayEmpty name="assignment_id" value={practiceForm.assignment_id} onChange={updatePractice}>
+                  <MenuItem value="">Independent practice (no assignment)</MenuItem>
+                  {assignments.filter(a=>a.status==='published').map((assignment) => <MenuItem key={assignment.id} value={assignment.id}>{assignment.title} · {assignment.classroom_name}</MenuItem>)}
                 </TextField>
+                {!assignments.length && <Typography variant="caption">No assigned exercises yet. Independent practice is available.</Typography>}
                 <TextField label="Duration (minutes)" name="duration_minutes" type="number" inputProps={{ min: 1 }} value={practiceForm.duration_minutes} onChange={updatePractice} />
                 <TextField label="Tempo (BPM, optional)" name="tempo_bpm" type="number" inputProps={{ min: 1, max: 400 }} value={practiceForm.tempo_bpm} onChange={updatePractice} />
                 <TextField label="Focus" name="focus" value={practiceForm.focus} onChange={updatePractice} placeholder="Scales, rhythm, sight reading..." />
@@ -383,7 +364,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
         )}
       </Grid>
 
-      <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="flex-start">
+      {(section==='all'||section==='tools') && <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="flex-start">
         <Grid item xs={12} md={6}>
           <FieldCard title="AI music generation">
             <TextField label="Describe the music" value={musicPrompt} onChange={(event) => setMusicPrompt(event.target.value)} multiline minRows={2} required />
@@ -409,109 +390,8 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
         <Grid item xs={12} md={6}>
           <JobList title="Music generation jobs" jobs={musicJobs} kind="music" />
         </Grid>
-      </Grid>
+      </Grid>}
 
-      {isTeacher ? (
-        <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="flex-start">
-          <Grid item xs={12} md={6}>
-            <FieldCard title="Assignments">
-              {assignments.length === 0 && <Typography>No assignments yet. Publish one above.</Typography>}
-              {assignments.map((assignment) => (
-                <Stack key={assignment.id} spacing={0.5} sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
-                  <Typography sx={{ fontWeight: 900 }}>{assignment.title}</Typography>
-                  <Typography variant="body2">{assignment.classroom_name} · {assignment.status} · {assignment.pending_submissions || 0} awaiting review</Typography>
-                  {assignment.due_at && <Typography variant="caption">Due {new Date(assignment.due_at).toLocaleString()}</Typography>}
-                </Stack>
-              ))}
-            </FieldCard>
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <FieldCard title="Submission review">
-              {submissions.length === 0 && <Typography>No submissions to review.</Typography>}
-              {submissions.map((submission) => (
-                <Stack key={submission.id} spacing={1} sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
-                  <Typography sx={{ fontWeight: 900 }}>{submission.student_name || 'Student'} · {submission.assignment_title}</Typography>
-                  <Typography variant="body2">{submission.classroom_name} · {Math.round(Number(submission.practice_seconds || 0) / 60)} min practiced · {submission.status}</Typography>
-                  {getExerciseAssessment(submission) && (
-                    <Card variant="outlined" sx={{ bgcolor: "#fafafa" }}>
-                      <CardContent sx={{ py: 1.5, "&:last-child": { pb: 1.5 } }}>
-                        <Typography fontWeight={900} variant="subtitle2">Latest instrument exercise assessment</Typography>
-                        {getExerciseInstrument(submission) && <Chip size="small" label={getExerciseInstrument(submission)} sx={{ alignSelf: "flex-start", mb: 1 }} />}
-                        <Stack direction="row" flexWrap="wrap" gap={1} sx={{ my: 1 }}>
-                          <Chip size="small" label={'Note match: ' + getExerciseAssessment(submission).pitch_accuracy_percent + '%'} />
-                          <Chip size="small" label={'Matched: ' + getExerciseAssessment(submission).matched_note_count + '/' + getExerciseAssessment(submission).expected_note_count} />
-                          <Chip size="small" label={getExerciseAssessment(submission).timing_consistency_ms == null ? 'Timing unavailable' : 'Timing variation: ' + getExerciseAssessment(submission).timing_consistency_ms + ' ms'} />
-                        </Stack>
-                        {(getExerciseAssessment(submission).note_results || []).map((item) => <Typography key={item.index} variant="caption" display="block">{item.index}. {item.expected_note} → {item.detected_note || 'Not detected'} · {item.matched ? 'Match' : 'Review'}</Typography>)}
-                        {(getExerciseAssessment(submission).recommendations || []).map((item, index) => <Typography key={index} variant="caption" color="text.secondary" display="block">{item}</Typography>)}
-                      </CardContent>
-                    </Card>
-                  )}
-                  <TextField
-                    label="Rating (1–10)"
-                    type="number"
-                    inputProps={{ min: 1, max: 10, step: 1 }}
-                    value={submissionDrafts[submission.id]?.rating ?? submission.rating ?? ''}
-                    onChange={(event) => setSubmissionDrafts((current) => ({
-                      ...current,
-                      [submission.id]: { ...current[submission.id], grade: event.target.value },
-                    }))}
-                  />
-                  <TextField
-                    label="Feedback"
-                    value={submissionDrafts[submission.id]?.feedback ?? submission.teacher_feedback ?? ''}
-                    onChange={(event) => setSubmissionDrafts((current) => ({
-                      ...current,
-                      [submission.id]: { ...current[submission.id], feedback: event.target.value },
-                    }))}
-                    multiline
-                  />
-                  <Button
-                    variant="outlined"
-                    disabled={busy || !Number.isInteger(Number(submissionDrafts[submission.id]?.rating ?? submission.rating)) || Number(submissionDrafts[submission.id]?.rating ?? submission.rating)<1 || Number(submissionDrafts[submission.id]?.rating ?? submission.rating)>10}
-                    onClick={() => runAction(() => reviewWork(submission), 'Submission reviewed.')}
-                  >
-                    Save review
-                  </Button>
-                </Stack>
-              ))}
-            </FieldCard>
-          </Grid>
-        </Grid>
-      ) : (
-        <FieldCard title="Assignments">
-          {assignments.length === 0 && <Typography>No published assignments yet.</Typography>}
-          {assignments.map((assignment) => (
-            <Stack key={assignment.id} spacing={0.75} sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
-              <Typography sx={{ fontWeight: 900 }}>{assignment.title}</Typography>
-              <Typography variant="body2">{assignment.classroom_name} · {assignment.due_at ? `Due ${new Date(assignment.due_at).toLocaleDateString()}` : 'No due date'}</Typography>
-              {cleanAssignmentDescription(assignment.description) && <Typography variant="body2">{cleanAssignmentDescription(assignment.description)}</Typography>}
-              {assignment.rating != null && <Chip label={'Rating: '+assignment.rating+'/10'} sx={{alignSelf:'flex-start'}} />}
-              {assignment.component_key && assignment.component_key !== 'general' && <Button href={assignment.component_key === 'ear-training' ? '/ear-training' : '#'+assignment.component_key}>Open practice component</Button>}
-              {assignment.teacher_feedback && <Alert severity="info">Teacher feedback: {assignment.teacher_feedback}</Alert>}
-              <Button
-                variant="outlined"
-                disabled={busy || assignment.submission_status === 'submitted' || assignment.submission_status === 'reviewed'}
-                onClick={() => runAction(() => submitWork(assignment), 'Assignment submitted.')}
-                sx={{ alignSelf: 'flex-start' }}
-              >
-                {assignment.submission_status || 'Mark submitted'}
-              </Button>
-            </Stack>
-          ))}
-        </FieldCard>
-      )}
-
-      <FieldCard title="Classroom messages">
-        {(dashboard.messages || []).length === 0 && <Typography>No classroom messages yet.</Typography>}
-        {(dashboard.messages || []).map((message) => (
-          <Stack key={message.id} spacing={0.5} sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
-            <Typography sx={{ fontWeight: 900 }}>{message.classroom_name} · {message.thread_title}</Typography>
-            <Typography>{message.body}</Typography>
-            <Typography variant="caption">{new Date(message.created_at).toLocaleString()}</Typography>
-          </Stack>
-        ))}
-      </FieldCard>
     </Stack>
   );
 }
