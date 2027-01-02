@@ -32,7 +32,7 @@ export default function GuitarTheoryTrainer() {
   const chord = CHORDS[chordType];
   const chordNotes = useMemo(() => chord.intervals.map((step) => note(root, step)), [root, chordType]);
   const scale = SCALES[scaleType];
-  const scaleNotes = useMemo(() => scale.steps.map((step) => note(root, step)), [root, scaleType]);
+  const scaleNotes = useMemo(() => scale.steps.map((step) => note(root, step)), [root, scale.steps]);
   const questions = [
     { prompt: 'Which interval gives a major chord its bright quality?', choices: ['Minor 3rd', 'Major 3rd', 'Perfect 4th'], correct: 'Major 3rd', explanation: 'A major triad is built from root, major 3rd and perfect 5th.' },
     { prompt: 'How many notes are in a minor pentatonic scale?', choices: ['5', '6', '7'], correct: '5', explanation: 'Penta means five: root, ♭3, 4, 5 and ♭7.' },
@@ -43,7 +43,7 @@ export default function GuitarTheoryTrainer() {
 
   return (
     <Stack spacing={2.5}>
-      <Box><Typography variant="overline" fontWeight={900} letterSpacing={1.4} color="#8a5a00">MUSIC THEORY WORKBENCH</Typography><Typography variant="h4" fontWeight={950} fontSize={{ xs: '1.55rem', sm: '2rem' }}>Understand what you play.</Typography><Typography color="text.secondary">Explore chord construction, scale degrees and ear-training concepts in an interactive practice lab.</Typography></Box>
+      <Box><Typography variant="overline" fontWeight={900} letterSpacing={1.4} color="#8a5a00">ALL-INSTRUMENT MUSIC THEORY</Typography><Typography variant="h4" fontWeight={950} fontSize={{ xs: '1.55rem', sm: '2rem' }}>Understand the music behind every instrument.</Typography><Typography color="text.secondary">Explore chords, scales, intervals and ear-training concepts that transfer across all eight instruments.</Typography></Box>
       <Grid container spacing={2}>
         <Grid item xs={12} md={6}>
           <Panel title="Chord constructor">
@@ -55,7 +55,7 @@ export default function GuitarTheoryTrainer() {
               <Stack direction="row" flexWrap="wrap" gap={1} mt={2}>{chordNotes.map((n, i) => <Chip key={n + i} label={n} color={i === 0 ? 'warning' : 'default'} sx={{ fontWeight: 900 }} />)}</Stack>
               <Typography mt={1.5} fontWeight={800}>Formula: {chord.formula}</Typography>
             </Box>
-            <Typography variant="body2" color="text.secondary">Practice: play each chord tone separately, then strum the full chord. Move the shape to another root and listen for the same quality.</Typography>
+            <Typography variant="body2" color="text.secondary">Practice: play the chord tones together where your instrument supports it, or arpeggiate them one at a time on monophonic instruments. Move to another root and listen for the same quality.</Typography>
           </Panel>
         </Grid>
         <Grid item xs={12} md={6}>

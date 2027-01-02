@@ -43,3 +43,8 @@ Music Graciously is being shaped around three major AI music systems:
 1. **Transcriptor** — audio to stems, notes, MIDI, MusicXML, and PDF.
 2. **Composer** — user preferences to symbolic MIDI and MusicXML generation.
 3. **Renderer** — MIDI to WAV, MP3, FLAC, or high-quality instrument playback.
+
+
+## All-instrument learning exercises
+
+The shared practice studio supports guitar, piano, violin, bass, trumpet, saxophone, ukulele and double bass. Exercises include technique, scales, arpeggiated chord tones, rhythm and ear training, with instrument-specific prompts and visualizer links. Practice sessions store instrument and exercise metadata in the existing JSONB metrics field. Teacher assignments store targets in a versioned description marker. No migration is required. Audio pitch assessment is limited to isolated monophonic notes and uses concert-pitch targets.
