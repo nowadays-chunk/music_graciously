@@ -34,7 +34,7 @@ function pageContent(mode, role, dashboard) {
   );
 }
 
-export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
+export function RoleListSection({ mode, resource, user, dashboard, loading, onRefresh }) {
   const [busy, setBusy] = useState('');
   const [attempted,setAttempted]=useState({});
   const [drafts, setDrafts] = useState({});
@@ -61,7 +61,9 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
   const lessonFilter=typeof router.query.lesson==='string'?router.query.lesson:'';
   const items = pageContent(mode, role, dashboard).filter(item=>!lessonFilter||String(item.lesson_id)===lessonFilter);
   const isTasksPage = mode === 'tasks';
-  const title = isTasksPage ? 'Tasks' : 'Assignments';
+  const creationOnly=isTeacher&&resource==='create';
+  const showPlanner=isTeacher&&(!resource||resource==='create'||Boolean(lessonFilter));
+  const title = creationOnly ? (isTasksPage?'Create task':'Create assignment') : isTasksPage ? (isTeacher?'Review queue':'To do') : (isTeacher?'Published assignments':'Assignments');
   const subtitle = isTasksPage
     ? (isTeacher ? 'Review student submissions that need your attention.' : 'Keep track of assignments you still need to submit.')
     : (isTeacher ? 'Manage the assignments published to your classrooms.' : 'View assignments from your enrolled classrooms.');
@@ -78,8 +80,8 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
           {user && !['teacher', 'student'].includes(role) && (
             <Alert severity="info">Learning workspaces are available to student and teacher accounts.</Alert>
           )}
-          {isTeacher && user && <TeacherLessonPlanner key={mode} initialWorkType={mode==='tasks'?'task':'exercise'} initialLessonId={lessonFilter} teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={onRefresh} />}
-          {(!loading || items.length>0) && (
+          {showPlanner && user && <TeacherLessonPlanner key={mode} initialWorkType={mode==='tasks'?'task':'exercise'} initialLessonId={lessonFilter} teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={onRefresh} />}
+          {!creationOnly && (!loading || items.length>0) && (
             items.length ? items.map((item) => {
               const task = isTasksPage;
               const name = task && isTeacher
@@ -87,7 +89,7 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
                 : item.title || item.assignment_title || 'Assignment';
               const status = task && isTeacher ? item.status : (item.submission_status || item.status || 'published');
               return (
-                <Card key={item.id} sx={{ border: '3px solid var(--brutal-ink, #111)', bgcolor: 'white' }}>
+                <Card key={item.id} sx={{ border: '1px solid', borderColor:'divider', bgcolor:'background.paper' }}>
                   <CardContent>
                     <Stack spacing={1}>
                       <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between" spacing={1} sx={{ minWidth: 0 }}>
