@@ -3,7 +3,7 @@ import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typograph
 import { createAssignment, musicApi, releaseClassroom } from '../../lib/musicGraciouslyApi';
 import { LEARNING_INSTRUMENTS } from './InstrumentLearningStudio';
 
-export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRefresh, initialWorkType = 'exercise' }) {
+export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRefresh, initialWorkType = 'exercise', initialLessonId = '' }) {
   const available = useMemo(() => classrooms.filter((item) => ['active','draft','unpublished'].includes(item.status)), [classrooms]);
   const [classroomId, setClassroomId] = useState('');
   const selectedClassroom = available.find(item => String(item.id) === String(classroomId));
@@ -21,6 +21,18 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
     if (classroomId) musicApi.get('/api/platform/classrooms/' + classroomId + '/students').then(({data}) => { if (active) { setStudents(data.students || []); setRosterReady(true); } }).catch(() => {});
     return () => { active = false; };
   }, [classroomId]);
+  const [lessonLinks,setLessonLinks]=useState(false);
+  const [passMarkEnabled,setPassMarkEnabled]=useState(false);
+  const [passMark,setPassMark]=useState(70);
+  const [lessons,setLessons]=useState([]);
+  const [lessonId,setLessonId]=useState('');
+  const selectedLesson=lessons.find(l=>String(l.id)===lessonId && String(l.classroom_id)===classroomId);
+  useEffect(()=>{
+    if(!lessonLinks)return;
+    let active=true;
+    musicApi.get('/api/learning/lessons').then(({data})=>{if(active){const rows=(data.slots||[]).filter(l=>l.status==='booked'&&l.student_id);setLessons(rows);const initial=rows.find(l=>String(l.id)===initialLessonId);if(initial){setClassroomId(String(initial.classroom_id));setLessonId(String(initial.id));}}}).catch(()=>{});
+    return()=>{active=false;};
+  },[lessonLinks,initialLessonId]);
   const [structured,setStructured] = useState(false);
   const [workType,setWorkType] = useState(initialWorkType);
   const [difficulty,setDifficulty] = useState('intermediate');
@@ -28,7 +40,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
   const [questions,setQuestions] = useState([{prompt:'',options:['',''],answer:0}]);
   useEffect(() => {
     let active=true;
-    musicApi.get('/api/learning/assignment-assessment/config').then(({data}) => {if(active)setStructured(data.enabled===true);}).catch(()=>{});
+    musicApi.get('/api/learning/assignment-assessment/config').then(({data}) => {if(active){setStructured(data.enabled===true);setLessonLinks(data.lesson_links===true);setPassMarkEnabled(data.pass_mark===true);}}).catch(()=>{});
     return ()=>{active=false;};
   },[]);
   function updateQuestion(i,patch) {setQuestions(old=>old.map((q,j)=>i===j?{...q,...patch}:q));}
@@ -63,8 +75,8 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
         teacher_id: teacherId,
         classroom_id: classroomId,
         component_key: componentKey,
-        ...(structured ? {work_type:workType,difficulty,estimated_minutes:Number(minutes),assessment_spec:workType==='quiz'?{kind:'quiz',questions}:workType==='exercise'?{kind:'performance',notes,tempo_bpm:Number(exerciseTempo)}:{}} : {}),
-        ...(targetStudent && rosterReady ? { target_student_id: targetStudent } : {}),
+        ...(structured ? {work_type:workType,difficulty,estimated_minutes:Number(minutes),assessment_spec:workType==='quiz'?{kind:'quiz',questions,...(passMarkEnabled?{pass_mark:Number(passMark)}:{})}:workType==='exercise'?{kind:'performance',notes,tempo_bpm:Number(exerciseTempo),...(passMarkEnabled?{pass_mark:Number(passMark)}:{})}:{}} : {}),
+        ...(selectedLesson ? {lesson_id:selectedLesson.id,target_student_id:selectedLesson.student_id} : targetStudent && rosterReady ? { target_student_id: targetStudent } : {}),
         title: title.trim(),
         description: structured && workType !== 'exercise' ? description.trim() : `${description.trim()}\n\n<!--MUSIC_EXERCISE_V2:${encodeURIComponent(JSON.stringify({ instrument, exercise_type: exerciseType, notes, tempo_bpm: Number(exerciseTempo), pitch_reference: 'concert' }))}-->`,
         due_at: dueAt ? new Date(dueAt).toISOString() : null,
@@ -102,11 +114,16 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
             <Alert severity="info">No saved classrooms available. Create one in the Classrooms tab, then refresh.</Alert>
           ) : (
             <>
-              <TextField select required label="Classroom" value={classroomId} onChange={(e) => setClassroomId(e.target.value)} fullWidth>
+              <TextField select required label="Classroom" value={classroomId} onChange={(e) => {setClassroomId(e.target.value);setLessonId('');}} fullWidth>
                 {available.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}{item.status !== 'active' ? ' (unpublished)' : ''}</MenuItem>)}
               </TextField>
               {selectedClassroom && !ready && <Alert severity="info" action={<Button disabled={saving} onClick={async()=>{setSaving(true);try{const result=await releaseClassroom(classroomId);if(result.classroom?.status!=='active')throw new Error('Classroom not released');setReleasedId(String(classroomId));await onRefresh?.();}catch(e){setFeedback({type:'error',text:e?.response?.data?.detail||e.message});}finally{setSaving(false);}}}>Publish classroom</Button>}>This classroom is saved but not yet published. Publish it to assign student work.</Alert>}
-              {rosterReady && <TextField select label="Assign to" value={targetStudent} onChange={e => setTargetStudent(e.target.value)} fullWidth>
+              {lessonLinks && <TextField select label="Link to booked lesson (optional)" value={selectedLesson?lessonId:''} onChange={e=>setLessonId(e.target.value)}>
+                <MenuItem value="">No linked lesson</MenuItem>
+                {lessons.filter(l=>String(l.classroom_id)===classroomId).map(l=><MenuItem key={l.id} value={String(l.id)}>{new Date(l.starts_at).toLocaleString()} · Booked lesson</MenuItem>)}
+              </TextField>}
+              {selectedLesson && <Alert severity="info">Assigned privately to the booked student.</Alert>}
+              {rosterReady && !selectedLesson && <TextField select label="Assign to" value={targetStudent} onChange={e => setTargetStudent(e.target.value)} fullWidth>
                 <MenuItem value="">Entire classroom</MenuItem>
                 {students.map(student => <MenuItem key={student.id} value={student.id}>{student.full_name || 'Student'}</MenuItem>)}
               </TextField>}
@@ -116,6 +133,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
                 <TextField select label="Work type" value={workType} onChange={e=>setWorkType(e.target.value)}>
                   {['assignment','task','exercise','quiz'].map(t=><MenuItem key={t} value={t}>{t}</MenuItem>)}
                 </TextField>
+                {passMarkEnabled && ['exercise','quiz'].includes(workType) && <TextField required label="Passing score (%)" type="number" value={passMark} onChange={e=>setPassMark(e.target.value)} inputProps={{min:1,max:100,step:1}} />}
                 <TextField select label="Difficulty" value={difficulty} onChange={e=>setDifficulty(e.target.value)}>
                   {['beginner','intermediate','advanced'].map(t=><MenuItem key={t} value={t}>{t}</MenuItem>)}
                 </TextField>

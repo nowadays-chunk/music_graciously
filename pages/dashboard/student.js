@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
@@ -22,11 +22,9 @@ import PracticeRecordingReview from '../../components/music-platform/PracticeRec
 import StudentClassroomDiscovery from '../../components/music-platform/StudentClassroomDiscovery';
 import TransactionalLessonCalendar from '../../components/music-platform/TransactionalLessonCalendar';
 import LessonCalendar from '../../components/music-platform/LessonCalendar';
-import { fetchStudentDashboard, musicApi } from '../../lib/musicGraciouslyApi';
+import useDashboardData from '../../lib/useDashboardData';
 import useLearningReadiness from '../../lib/useLearningReadiness';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
-
-const EMPTY_DASHBOARD = { counts: {}, analytics: {}, classrooms: [], assignments: [], submissions: [], practiceSessions: [], messages: [], generationJobs: [], transcriptions: [] };
 
 export default function StudentDashboardPage() {
   const router = useRouter();
@@ -34,35 +32,7 @@ export default function StudentDashboardPage() {
   const section = sections.some(([id]) => id === router.query.section) ? router.query.section : 'overview';
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('student');
   const readiness = useLearningReadiness(user?.id);
-  const [dashboard, setDashboard] = useState(EMPTY_DASHBOARD);
-  const [dashboardLoading, setDashboardLoading] = useState(false);
-  const [dashboardError, setDashboardError] = useState('');
-
-  const loadDashboard = useCallback(async (id) => {
-    setDashboardLoading(true);
-    setDashboardError('');
-    try {
-      const data = await fetchStudentDashboard(id);
-      setDashboard({ ...EMPTY_DASHBOARD, ...data, counts: data?.counts || {}, analytics: data?.analytics || {}, classrooms: data?.classrooms || [] });
-    } catch (err) {
-      setDashboardError(err?.response?.data?.detail || err.message || 'Dashboard data is temporarily unavailable.');
-      try {const {data}=await musicApi.get('/api/platform/classrooms/my-enrollments');setDashboard(old=>({...old,classrooms:data.classrooms||[],counts:{...old.counts,student_classrooms:(data.classrooms||[]).length}}));}catch {}
-    } finally {
-      setDashboardLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (user?.id) loadDashboard(user.id);
-  }, [loadDashboard, user?.id]);
-
-  useEffect(() => {
-    if (!user?.id) return undefined;
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') loadDashboard(user.id);
-    }, 120000);
-    return () => clearInterval(timer);
-  }, [loadDashboard, user?.id]);
+  const {dashboard,dashboardLoading,dashboardError,ready,membershipReady,loadDashboard,onClassroomSaved}=useDashboardData(user,'student');
 
   return (
     <>
@@ -71,12 +41,13 @@ export default function StudentDashboardPage() {
         <Stack spacing={3}>
           {authLoading && !user && <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>}
           {authError && <Alert severity="warning" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
-          {dashboardError && <Alert severity="warning">{dashboardError} Dashboard cards remain available and will refresh when the backend responds.</Alert>}
-          {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
+          {dashboardError && <Alert severity="warning" action={<Button onClick={loadDashboard}>Retry data</Button>}>{dashboardError} Saved records are not deleted by a failed request.</Alert>}
+          {dashboardLoading && !ready && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4} sx={{ width: '100%', minWidth: 0, mx: 'auto', '& > *': { minWidth: 0, maxWidth: '100%' } }}>
             <Box component="nav" aria-label="Dashboard sections" sx={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:1,width:'100%'}}>{sections.map(([id,label])=><Button key={id} component={Link} href={'/dashboard/student?section='+id} variant={section===id?'contained':'outlined'} aria-current={section===id?'page':undefined} sx={{minHeight:44,flex:{xs:'1 1 125px',sm:'0 0 auto'}}}>{label}</Button>)}</Box>
+            {!membershipReady && !dashboardLoading && <Alert severity="error" action={<Button onClick={loadDashboard}>Retry</Button>}>Saved classrooms could not be verified. Do not recreate them; retry the connection.</Alert>}
             {['assignments','tasks'].includes(section) && <RoleListSection key={user.id+':'+section} mode={section} user={user} dashboard={dashboard} loading={dashboardLoading} onRefresh={()=>loadDashboard(user.id)} />}
-            {(section==='overview'||section==='classrooms') && <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
+            {(section==='overview'||section==='classrooms') && membershipReady && <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
             {section === 'settings' && (process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />)}
             {section === 'settings' && (readiness.features.notification_preferences && <NotificationPreferences key={user.id} userId={user.id} />)}
             {readiness.checked && !readiness.features.private_messages && <Alert severity="info">Some new learning services are temporarily unavailable. Your existing classroom tools remain accessible.</Alert>}

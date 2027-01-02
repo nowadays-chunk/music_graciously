@@ -106,6 +106,7 @@ export default function AssignmentAssessment({assignmentId,onAttempt,readOnly=fa
     {!readOnly&&spec?.kind&&<Button variant="contained" disabled={busy||recording||(spec.kind==='quiz'?spec.questions.some((_,i)=>answers[i]==null):!file)} onClick={assess}>Check my work</Button>}
     {result&&<>
       <Chip sx={{alignSelf:'flex-start'}} label={'Accuracy: '+(result.accuracy_percent??result.pitch_accuracy_percent)+'%'} />
+      {result.passed!=null&&<Alert severity={result.passed?'success':'info'}>{result.passed?'Passed':'Needs more practice'} · {result.score_out_of_10}/10 · Passing score: {result.pass_mark}%</Alert>}
       {result.correct!=null&&<Typography>{result.correct} / {result.total} correct answers</Typography>}
       {result.note_results?.map(n=><Typography key={n.index} variant="body2">{n.expected_note} → {n.detected_note||'Not detected'} · {n.matched?'Match':'Try again'}</Typography>)}
       {result.recommendations?.map((t,i)=><Typography key={i} variant="body2">{t}</Typography>)}
