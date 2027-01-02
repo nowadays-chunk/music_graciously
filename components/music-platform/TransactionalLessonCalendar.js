@@ -1,0 +1,66 @@
+import React, { useEffect, useState } from 'react';
+import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { musicApi } from '../../lib/musicGraciouslyApi';
+
+const base = '/api/learning/lessons';
+export default function TransactionalLessonCalendar({ role, userId, classrooms = [] }) {
+  const [slots, setSlots] = useState([]);
+  const [classroom, setClassroom] = useState('');
+  const [start, setStart] = useState('');
+  const [duration, setDuration] = useState(30);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let active = true;
+    musicApi.get(base).then(({ data }) => {
+      if (active) setSlots(data.slots || []);
+    }).catch(() => { if (active) setError('The new booking service is unavailable.'); });
+    return () => { active = false; };
+  }, [userId, version]);
+  async function action(path, payload) {
+    if (busy) return;
+    setBusy(true); setError('');
+    try {
+      await musicApi.post(base + path, payload);
+      setVersion((n) => n + 1);
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      setError(typeof detail === 'string' ? detail : 'Could not update the lesson.');
+    } finally { setBusy(false); }
+  }
+  function publish(event) {
+    event.preventDefault();
+    const date = new Date(start);
+    if (!classroom || !Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
+      setError('Choose a classroom and a future date.');
+      return;
+    }
+    action('', { classroom_id: classroom, starts_at: date.toISOString(), duration_minutes: Number(duration) });
+  }
+  return <Card variant="outlined"><CardContent><Stack spacing={2}>
+    <Typography variant="h5" fontWeight={950}>Direct lesson booking</Typography>
+    <Typography variant="body2">New lesson slots are booked immediately through the secure booking service. Older classroom requests remain in the legacy calendar below.</Typography>
+    {error && <Alert severity="warning">{error}</Alert>}
+    {role === 'teacher' && <Stack component="form" onSubmit={publish} spacing={1}>
+      <TextField select label="Classroom" value={classroom} onChange={(e) => setClassroom(e.target.value)} required>
+        <MenuItem value="">Choose classroom</MenuItem>
+        {classrooms.filter((c) => c.status === 'active').map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+      </TextField>
+      <TextField type="datetime-local" label="Local start time" InputLabelProps={{ shrink: true }} value={start} onChange={(e) => setStart(e.target.value)} required />
+      <TextField type="number" label="Duration in minutes" inputProps={{ min: 15, max: 180 }} value={duration} onChange={(e) => setDuration(e.target.value)} required />
+      <Button type="submit" variant="contained" disabled={busy}>Publish direct booking slot</Button>
+    </Stack>}
+    <Button onClick={() => { setError(''); setVersion((n) => n + 1); }} disabled={busy}>Refresh lessons</Button>
+    {slots.map((slot) => {
+      const future = new Date(slot.starts_at).getTime() > Date.now();
+      const mine = String(slot.student_id) === String(userId);
+      return <Stack key={slot.id} spacing={1} sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 1 }}>
+        <Typography fontWeight={800}>{slot.classroom_name} · {new Date(slot.starts_at).toLocaleString()}</Typography>
+        <Typography variant="body2">{slot.status} · Ends {new Date(slot.ends_at).toLocaleString()}{mine ? ' · Your booking' : ''}</Typography>
+        {future && role === 'student' && slot.status === 'available' && <Button disabled={busy} onClick={() => action('/' + slot.id + '/book')}>Book lesson</Button>}
+        {future && slot.status !== 'cancelled' && (role === 'teacher' || mine) && <Button color="error" disabled={busy} onClick={() => { if (window.confirm('Cancel this lesson or booking?')) action('/' + slot.id + '/cancel'); }}>Cancel</Button>}
+      </Stack>;
+    })}
+  </Stack></CardContent></Card>;
+}
