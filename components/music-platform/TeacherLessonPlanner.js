@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { createAssignment } from '../../lib/musicGraciouslyApi';
+import { LEARNING_INSTRUMENTS } from './InstrumentLearningStudio';
 
 export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
   const available = useMemo(() => classrooms.filter((item) => item.status === 'active'), [classrooms]);
@@ -9,7 +10,9 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
   const [description, setDescription] = useState('');
   const [dueAt, setDueAt] = useState('');
   const [maxGrade, setMaxGrade] = useState(20);
-  const [exerciseNotes, setExerciseNotes] = useState('E2, A2, D3, G3');
+  const [exerciseNotes, setExerciseNotes] = useState('C4, D4, E4, G4');
+  const [instrument, setInstrument] = useState('guitar');
+  const [exerciseType, setExerciseType] = useState('scale');
   const [exerciseTempo, setExerciseTempo] = useState(90);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -18,8 +21,14 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
     event.preventDefault();
     if (!teacherId || !classroomId || !title.trim()) return;
     const notes = exerciseNotes.split(',').map((note) => note.trim()).filter(Boolean);
-    if (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\d$/i.test(note))) { setFeedback({ type: 'error', text: 'Enter 1–64 valid note names, such as E2, F#3 or C4.' }); return; }
-    if (!Number.isInteger(Number(exerciseTempo)) || Number(exerciseTempo) < 40 || Number(exerciseTempo) > 240) { setFeedback({ type: 'error', text: 'Target tempo must be between 40 and 240 BPM.' }); return; }
+    if (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\d$/i.test(note))) {
+      setFeedback({ type: 'error', text: 'Enter 1–64 valid note names, such as E2, F#3 or C4.' });
+      return;
+    }
+    if (!Number.isInteger(Number(exerciseTempo)) || Number(exerciseTempo) < 40 || Number(exerciseTempo) > 240) {
+      setFeedback({ type: 'error', text: 'Target tempo must be between 40 and 240 BPM.' });
+      return;
+    }
     setSaving(true);
     setFeedback(null);
     try {
@@ -27,7 +36,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
         teacher_id: teacherId,
         classroom_id: classroomId,
         title: title.trim(),
-        description: `${description.trim()}\n\n<!--GUITAR_EXERCISE_V1:${encodeURIComponent(JSON.stringify({ notes, tempo_bpm: Number(exerciseTempo) }))}-->`,
+        description: `${description.trim()}\n\n<!--MUSIC_EXERCISE_V2:${encodeURIComponent(JSON.stringify({ instrument, exercise_type: exerciseType, notes, tempo_bpm: Number(exerciseTempo), pitch_reference: 'concert' }))}-->`,
         due_at: dueAt ? new Date(dueAt).toISOString() : null,
         max_grade: Number(maxGrade),
         status: 'published',
@@ -37,7 +46,9 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
       setDescription('');
       setDueAt('');
       setMaxGrade(20);
-      setExerciseNotes('E2, A2, D3, G3');
+      setExerciseNotes('C4, D4, E4, G4');
+      setInstrument('guitar');
+      setExerciseType('scale');
       setExerciseTempo(90);
     } catch (error) {
       setFeedback({ type: 'error', text: error?.response?.data?.detail || error.message || 'Could not publish this assignment.' });
@@ -52,8 +63,8 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
         <Stack spacing={2} component="form" onSubmit={submit}>
           <div>
             <Typography variant="overline" fontWeight={900} letterSpacing={1.4} color="#8a5a00">TEACHER WORKSPACE</Typography>
-            <Typography variant="h5" fontWeight={950}>Plan a guitar lesson</Typography>
-            <Typography color="text.secondary" variant="body2">Publish a focused practice assignment directly to one of your active classrooms.</Typography>
+            <Typography variant="h5" fontWeight={950}>Plan an instrument lesson</Typography>
+            <Typography color="text.secondary" variant="body2">Publish a practice assignment for any of the eight supported instruments.</Typography>
           </div>
           {feedback && <Alert severity={feedback.type} onClose={() => setFeedback(null)}>{feedback.text}</Alert>}
           {available.length === 0 ? (
@@ -65,8 +76,14 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
               </TextField>
               <TextField required label="Lesson or assignment title" value={title} onChange={(e) => setTitle(e.target.value)} inputProps={{ maxLength: 220 }} fullWidth />
               <TextField label="Learning goals and instructions" value={description} onChange={(e) => setDescription(e.target.value)} multiline minRows={3} fullWidth />
-              <Typography variant="subtitle2" fontWeight={900}>Instrument exercise target</Typography>
-              <TextField label="Expected notes (one per beat)" value={exerciseNotes} onChange={(e) => setExerciseNotes(e.target.value)} helperText="Comma-separated sounding pitches, e.g. E2, A2, D3, G3." fullWidth />
+              <Typography variant="subtitle2" fontWeight={900}>Instrument-specific exercise target</Typography>
+              <TextField select label="Instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} fullWidth>
+                {LEARNING_INSTRUMENTS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
+              </TextField>
+              <TextField select label="Exercise type" value={exerciseType} onChange={(event) => setExerciseType(event.target.value)} fullWidth>
+                <MenuItem value="technique">Technique</MenuItem><MenuItem value="scale">Scale</MenuItem><MenuItem value="arpeggio">Arpeggio / chord tones</MenuItem><MenuItem value="rhythm">Rhythm</MenuItem><MenuItem value="ear">Ear training</MenuItem>
+              </TextField>
+              <TextField label="Expected notes (one per beat)" value={exerciseNotes} onChange={(e) => setExerciseNotes(e.target.value)} helperText="Comma-separated sounding pitches in concert pitch, e.g. C4, D4, E4, G4." fullWidth />
               <TextField label="Target tempo (BPM)" type="number" value={exerciseTempo} onChange={(e) => setExerciseTempo(e.target.value)} inputProps={{ min: 40, max: 240 }} fullWidth />
               <TextField label="Due date (optional)" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
               <TextField label="Maximum grade" type="number" value={maxGrade} onChange={(e) => setMaxGrade(e.target.value)} inputProps={{ min: 1, max: 1000, step: 1 }} fullWidth />
