@@ -14,6 +14,8 @@ import {
 } from '@mui/material';
 import Link from 'next/link';
 import PlatformShell from './PlatformShell';
+import AssignmentAssessment from './AssignmentAssessment';
+import TeacherLessonPlanner from './TeacherLessonPlanner';
 import AssignmentAttachments from './AssignmentAttachments';
 import { fetchStudentDashboard, fetchTeacherDashboard, submitAssignment, reviewAssignmentSubmission } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
@@ -34,6 +36,7 @@ export default function RoleListPage({ mode }) {
   const [dashboard, setDashboard] = useState({ assignments: [], submissions: [] });
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState('');
+  const [attempted,setAttempted]=useState({});
   const [drafts, setDrafts] = useState({});
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
@@ -103,6 +106,7 @@ export default function RoleListPage({ mode }) {
           {user && !['teacher', 'student'].includes(role) && (
             <Alert severity="info">Learning workspaces are available to student and teacher accounts.</Alert>
           )}
+          {isTeacher && mode==='assignments' && user && <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={()=>setRefresh(n=>n+1)} />}
           {!loading && (
             items.length ? items.map((item) => {
               const task = isTasksPage;
@@ -122,6 +126,12 @@ export default function RoleListPage({ mode }) {
                         {item.classroom_name || 'Classroom'}
                         {item.due_at ? ` · Due ${new Date(item.due_at).toLocaleDateString()}` : ''}
                       </Typography>
+                      <Stack direction="row" flexWrap="wrap" gap={1}>
+                        <Chip size="small" label={item.work_type||'assignment'}/>
+                        <Chip size="small" label={item.difficulty||'intermediate'}/>
+                        {item.estimated_minutes!=null&&<Chip size="small" label={item.estimated_minutes+' min'}/>}
+                        {item.component_key&&<Chip size="small" label={item.component_key}/>}
+                      </Stack>
                       {item.description && <Typography sx={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{String(item.description).replace(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):[^>]+-->/g, '').trim()}</Typography>}
                       {(!isTeacher || !task) && <AssignmentAttachments key={item.id} assignmentId={item.id} teacher={isTeacher} />}
                       {item.rating != null && <Chip label={'Rating: '+item.rating+'/10'} size="small" sx={{alignSelf:'flex-start'}} />}
@@ -132,6 +142,8 @@ export default function RoleListPage({ mode }) {
                           {Math.round(Number(item.practice_seconds) / 60)} minutes practiced
                         </Typography>
                       )}
+                      {isTeacher && task && item.assessment_result && <Alert severity="info">{(() => {try{const a=typeof item.assessment_result==='string'?JSON.parse(item.assessment_result):item.assessment_result;return 'Server assessment: '+(a.accuracy_percent??a.pitch_accuracy_percent)+'%';}catch{return 'Assessment available';}})()}</Alert>}
+                      {!isTeacher && item.assessment_kind && !['submitted','reviewed'].includes(item.submission_status) && <AssignmentAssessment assignmentId={item.id} onAttempt={()=>setAttempted(old=>({...old,[item.id]:true}))}/>}
                       {isTeacher && task && <Stack spacing={1}>
                         <TextField label="Rating (1–10)" type="number" inputProps={{min:1,max:10,step:1}} value={drafts[item.id]?.rating ?? item.rating ?? ''} onChange={e => change(item.id,'rating',e.target.value)} />
                         <TextField label="Feedback" multiline value={drafts[item.id]?.feedback || ''} onChange={e => change(item.id,'feedback',e.target.value)} />
@@ -139,7 +151,7 @@ export default function RoleListPage({ mode }) {
                       </Stack>}
                       {!isTeacher && !['submitted','reviewed'].includes(item.submission_status) && <Stack spacing={1}>
                         <TextField label="Practice minutes" type="number" inputProps={{min:0,max:1440}} value={drafts[item.id]?.minutes ?? ''} onChange={e => change(item.id,'minutes',e.target.value)} />
-                        <Button variant="contained" disabled={Boolean(busy)} onClick={() => act(item)}>Submit assignment</Button>
+                        <Button variant="contained" disabled={Boolean(busy)||Boolean(item.assessment_kind&&!attempted[item.id])} onClick={() => act(item)}>Submit assignment</Button>
                       </Stack>}
                     </Stack>
                   </CardContent>
