@@ -8,6 +8,7 @@ export default function TransactionalLessonCalendar({ role, userId, classrooms =
   const [classroom, setClassroom] = useState('');
   const [start, setStart] = useState('');
   const [duration, setDuration] = useState(30);
+  const [editing, setEditing] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -24,6 +25,7 @@ export default function TransactionalLessonCalendar({ role, userId, classrooms =
     try {
       await musicApi.post(base + path, payload);
       setVersion((n) => n + 1);
+      setEditing('');
     } catch (err) {
       const detail = err?.response?.data?.detail;
       setError(typeof detail === 'string' ? detail : 'Could not update the lesson.');
@@ -36,20 +38,21 @@ export default function TransactionalLessonCalendar({ role, userId, classrooms =
       setError('Choose a classroom and a future date.');
       return;
     }
-    action('', { classroom_id: classroom, starts_at: date.toISOString(), duration_minutes: Number(duration) });
+    action(editing ? '/' + editing + '/reschedule' : '', { classroom_id: classroom, starts_at: date.toISOString(), duration_minutes: Number(duration) });
   }
   return <Card variant="outlined"><CardContent><Stack spacing={2}>
     <Typography variant="h5" fontWeight={950}>Direct lesson booking</Typography>
     <Typography variant="body2">New lesson slots are booked immediately through the secure booking service. Older classroom requests remain in the legacy calendar below.</Typography>
     {error && <Alert severity="warning">{error}</Alert>}
     {role === 'teacher' && <Stack component="form" onSubmit={publish} spacing={1}>
-      <TextField select label="Classroom" value={classroom} onChange={(e) => setClassroom(e.target.value)} required>
+      <TextField select label="Classroom" disabled={Boolean(editing)} value={classroom} onChange={(e) => setClassroom(e.target.value)} required>
         <MenuItem value="">Choose classroom</MenuItem>
         {classrooms.filter((c) => c.status === 'active').map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
       </TextField>
       <TextField type="datetime-local" label="Local start time" InputLabelProps={{ shrink: true }} value={start} onChange={(e) => setStart(e.target.value)} required />
       <TextField type="number" label="Duration in minutes" inputProps={{ min: 15, max: 180 }} value={duration} onChange={(e) => setDuration(e.target.value)} required />
-      <Button type="submit" variant="contained" disabled={busy}>Publish direct booking slot</Button>
+      <Button type="submit" variant="contained" disabled={busy}>{editing ? "Save new lesson time" : "Publish direct booking slot"}</Button>
+      {editing && <Button onClick={() => setEditing('')} disabled={busy}>Cancel editing</Button>}
     </Stack>}
     <Button onClick={() => { setError(''); setVersion((n) => n + 1); }} disabled={busy}>Refresh lessons</Button>
     {slots.map((slot) => {
@@ -58,6 +61,7 @@ export default function TransactionalLessonCalendar({ role, userId, classrooms =
       return <Stack key={slot.id} spacing={1} sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 1 }}>
         <Typography fontWeight={800}>{slot.classroom_name} · {new Date(slot.starts_at).toLocaleString()}</Typography>
         <Typography variant="body2">{slot.status} · Ends {new Date(slot.ends_at).toLocaleString()}{mine ? ' · Your booking' : ''}</Typography>
+        {future && role === 'teacher' && slot.status === 'available' && <Button disabled={busy} onClick={() => { setEditing(slot.id); setClassroom(slot.classroom_id); setStart(''); setDuration(Math.round((new Date(slot.ends_at) - new Date(slot.starts_at)) / 60000)); }}>Reschedule using form above</Button>}
         {future && role === 'student' && slot.status === 'available' && <Button disabled={busy} onClick={() => action('/' + slot.id + '/book')}>Book lesson</Button>}
         {future && slot.status !== 'cancelled' && (role === 'teacher' || mine) && <Button color="error" disabled={busy} onClick={() => { if (window.confirm('Cancel this lesson or booking?')) action('/' + slot.id + '/cancel'); }}>Cancel</Button>}
       </Stack>;
