@@ -10,11 +10,7 @@ import PrivateMessageInbox from '../../components/music-platform/PrivateMessageI
 import ClassroomMessageCenter from '../../components/music-platform/ClassroomMessageCenter';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
 import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
-import InstrumentLearningStudio from '../../components/music-platform/InstrumentLearningStudio';
-import GuitarTheoryTrainer from '../../components/music-platform/GuitarTheoryTrainer';
-import AdaptiveLearningCoach from '../../components/music-platform/AdaptiveLearningCoach';
 import LearningProgressPanel from '../../components/music-platform/LearningProgressPanel';
-import AIGuitarTutor from '../../components/music-platform/AIGuitarTutor';
 import TeacherLessonPlanner from '../../components/music-platform/TeacherLessonPlanner';
 import TransactionalLessonCalendar from '../../components/music-platform/TransactionalLessonCalendar';
 import LessonCalendar from '../../components/music-platform/LessonCalendar';
@@ -65,23 +61,20 @@ export default function TeacherDashboardPage() {
           {authError && <Alert severity="warning" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
           {dashboardError && <Alert severity="warning">{dashboardError} Dashboard cards remain available and will refresh when the backend responds.</Alert>}
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
-          {user && <Stack spacing={4}>
+          {user && <Stack spacing={4} sx={{ width: '100%', minWidth: 0, mx: 'auto', '& > *': { minWidth: 0, maxWidth: '100%' } }}>
             <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
+            <DashboardWorkspace role="teacher" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
             {process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />}
             {process.env.NEXT_PUBLIC_TEACHER_CONNECT === 'true' && readiness.features.teacher_connect && <TeacherConnectOnboarding key={user.id} userId={user.id} />}
             {readiness.features.notification_preferences && <NotificationPreferences key={user.id} userId={user.id} />}
             {readiness.checked && !readiness.features.private_messages && <Alert severity="info">Some new learning services are temporarily unavailable. Your existing classroom tools remain accessible.</Alert>}
             <DashboardNotifications userId={user.id} role="teacher" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
-            <InstrumentLearningStudio role="teacher" userId={user.id} />
-            <GuitarTheoryTrainer />
-            <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />
+            <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <><TransactionalLessonCalendar key={user.id} role="teacher" userId={user.id} classrooms={dashboard.classrooms} paidLessonsEnabled={process.env.NEXT_PUBLIC_LEARNING_PAID_LESSONS === 'true' && Boolean(readiness.features.paid_lessons)} /><LessonCalendar readOnly role="teacher" userId={user.id} classrooms={dashboard.classrooms} /></> : <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />}
             {readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="teacher" userId={user.id} />}
             <ClassroomMessageCenter role="teacher" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <LearningProgressPanel role="teacher" progress={dashboard.learningProgress} />
-            <AdaptiveLearningCoach role="teacher" dashboard={dashboard} />
-            <AIGuitarTutor role="teacher" />
-            <DashboardWorkspace role="teacher" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
+
           </Stack>}
         </Stack>
       </PlatformShell>

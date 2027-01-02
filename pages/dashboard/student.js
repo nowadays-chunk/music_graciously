@@ -66,7 +66,7 @@ export default function StudentDashboardPage() {
           {authError && <Alert severity="warning" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
           {dashboardError && <Alert severity="warning">{dashboardError} Dashboard cards remain available and will refresh when the backend responds.</Alert>}
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
-          {user && <Stack spacing={4}>
+          {user && <Stack spacing={4} sx={{ width: '100%', minWidth: 0, mx: 'auto', '& > *': { minWidth: 0, maxWidth: '100%' } }}>
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
             {process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />}
             {readiness.features.notification_preferences && <NotificationPreferences key={user.id} userId={user.id} />}
@@ -76,6 +76,7 @@ export default function StudentDashboardPage() {
             {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <><TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} paidLessonsEnabled={process.env.NEXT_PUBLIC_LEARNING_PAID_LESSONS === 'true' && Boolean(readiness.features.paid_lessons)} /><LessonCalendar readOnly role="student" userId={user.id} classrooms={dashboard.classrooms} /></> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />}
             {readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="student" userId={user.id} />}
             <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
+            <DashboardWorkspace role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
             <InstrumentLearningStudio role="student" userId={user.id} />
             <GuitarTheoryTrainer />
             <GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
@@ -83,7 +84,7 @@ export default function StudentDashboardPage() {
             <AdaptiveLearningCoach role="student" dashboard={dashboard} />
             <AIGuitarTutor role="student" />
             <PracticeRecordingReview userId={user.id} />
-            <DashboardWorkspace role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
+
           </Stack>}
         </Stack>
       </PlatformShell>

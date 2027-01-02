@@ -10,10 +10,11 @@ import {
   CircularProgress,
   Stack,
   Typography,
+  TextField,
 } from '@mui/material';
 import Link from 'next/link';
 import PlatformShell from './PlatformShell';
-import { fetchStudentDashboard, fetchTeacherDashboard } from '../../lib/musicGraciouslyApi';
+import { fetchStudentDashboard, fetchTeacherDashboard, submitAssignment, reviewAssignmentSubmission } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
 function pageContent(mode, role, dashboard) {
@@ -30,6 +31,10 @@ function pageContent(mode, role, dashboard) {
 export default function RoleListPage({ mode }) {
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser();
   const [dashboard, setDashboard] = useState({ assignments: [], submissions: [] });
+  const [refresh, setRefresh] = useState(0);
+  const [busy, setBusy] = useState('');
+  const [drafts, setDrafts] = useState({});
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const role = user?.role;
@@ -56,8 +61,26 @@ export default function RoleListPage({ mode }) {
     return () => {
       active = false;
     };
-  }, [user?.id, user?.role, isTeacher]);
+  }, [user?.id, user?.role, isTeacher, refresh]);
 
+  async function act(item) {
+    if (busy) return;
+    setBusy(item.id); setError(''); setNotice('');
+    try {
+      if (isTeacher) {
+        const draft = drafts[item.id] || {};
+        await reviewAssignmentSubmission(item.assignment_id, item.id, {teacher_id:user.id, grade:draft.grade == null || draft.grade === '' ? null : Number(draft.grade), teacher_feedback:draft.feedback || '', status:'reviewed'});
+      } else {
+        await submitAssignment(item.id, {student_id:user.id, practice_seconds:Math.max(0, Math.round(Number(drafts[item.id]?.minutes || 0)*60))});
+      }
+      setNotice(isTeacher ? 'Review saved.' : 'Assignment submitted.');
+      setRefresh(n => n+1);
+    } catch (e) { setError(e?.response?.data?.detail || 'Action failed. Please retry.'); }
+    finally { setBusy(''); }
+  }
+  function change(id, key, value) {
+    setDrafts(old => ({...old, [id]: {...old[id], [key]:value}}));
+  }
   const items = pageContent(mode, role, dashboard);
   const isTasksPage = mode === 'tasks';
   const title = isTasksPage ? 'Tasks' : 'Assignments';
@@ -73,6 +96,8 @@ export default function RoleListPage({ mode }) {
           {authLoading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
           {authError && <Alert severity="error" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
           {error && <Alert severity="error">{error}</Alert>}
+          {notice && <Alert severity="success">{notice}</Alert>}
+          {user && <Button onClick={() => setRefresh(n => n+1)} disabled={loading || Boolean(busy)}>Refresh</Button>}
           {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
           {user && !['teacher', 'student'].includes(role) && (
             <Alert severity="info">Learning workspaces are available to student and teacher accounts.</Alert>
@@ -96,13 +121,22 @@ export default function RoleListPage({ mode }) {
                         {item.classroom_name || 'Classroom'}
                         {item.due_at ? ` · Due ${new Date(item.due_at).toLocaleDateString()}` : ''}
                       </Typography>
-                      {item.description && <Typography>{item.description}</Typography>}
+                      {item.description && <Typography sx={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{String(item.description).replace(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):[^>]+-->/g, '').trim()}</Typography>}
                       {item.teacher_feedback && <Alert severity="info">Teacher feedback: {item.teacher_feedback}</Alert>}
                       {task && isTeacher && item.practice_seconds != null && (
                         <Typography variant="body2">
                           {Math.round(Number(item.practice_seconds) / 60)} minutes practiced
                         </Typography>
                       )}
+                      {isTeacher && task && <Stack spacing={1}>
+                        <TextField label="Grade (optional)" type="number" inputProps={{min:0,max:item.max_grade || 1000}} value={drafts[item.id]?.grade ?? ''} onChange={e => change(item.id,'grade',e.target.value)} />
+                        <TextField label="Feedback" multiline value={drafts[item.id]?.feedback || ''} onChange={e => change(item.id,'feedback',e.target.value)} />
+                        <Button variant="contained" disabled={Boolean(busy)} onClick={() => act(item)}>Save review</Button>
+                      </Stack>}
+                      {!isTeacher && !['submitted','reviewed'].includes(item.submission_status) && <Stack spacing={1}>
+                        <TextField label="Practice minutes" type="number" inputProps={{min:0,max:1440}} value={drafts[item.id]?.minutes ?? ''} onChange={e => change(item.id,'minutes',e.target.value)} />
+                        <Button variant="contained" disabled={Boolean(busy)} onClick={() => act(item)}>Submit assignment</Button>
+                      </Stack>}
                     </Stack>
                   </CardContent>
                 </Card>

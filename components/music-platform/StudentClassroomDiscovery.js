@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, CircularProgress, Grid, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Grid, Stack, TextField, Typography } from '@mui/material';
 import { enrollInClassroom, fetchAvailableClassrooms } from '../../lib/musicGraciouslyApi';
 
 export default function StudentClassroomDiscovery({ userId, enrolledClassrooms = [], onJoined }) {
+  const [query, setQuery] = useState('');
   const [classrooms, setClassrooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [joiningId, setJoiningId] = useState('');
@@ -43,20 +44,23 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
     }
   }
 
-  const discoverable = classrooms.filter((classroom) => !enrolledIds.has(String(classroom.id)));
+  const available = classrooms.filter((classroom) => !enrolledIds.has(String(classroom.id)));
+  const discoverable = available.filter(c => [c.name,c.instrument,c.description,c.teacher_name].filter(Boolean).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
-    <Box sx={{ width: '100%', minWidth: 0 }}>
+    <Box id="discover-classrooms" sx={{ width: '100%', minWidth: 0, scrollMarginTop: 24 }}>
       <Stack spacing={2}>
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 950 }}>Discover classrooms</Typography>
           <Typography sx={{ fontWeight: 700, color: 'text.secondary' }}>Join an active classroom to see its assignments and teacher updates on your dashboard.</Typography>
         </Box>
+        <TextField fullWidth label="Search classrooms" value={query} onChange={e => setQuery(e.target.value)} />
+        <Button onClick={loadClassrooms} disabled={loading}>Refresh classrooms</Button>
         {error && <Alert severity="error" action={<Button color="inherit" size="small" onClick={loadClassrooms}>Retry</Button>}>{error}</Alert>}
         {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}><CircularProgress size={26} /></Box>}
         {!loading && discoverable.length === 0 && (
           <Card sx={{ width: '100%', border: '3px dashed var(--brutal-ink, #111)', boxSizing: 'border-box' }}>
-            <CardContent><Typography sx={{ fontWeight: 850 }}>You are up to date. There are no other active classrooms to join right now.</Typography></CardContent>
+            <CardContent><Typography sx={{ fontWeight: 850 }}>{query ? 'No classrooms match your search.' : 'There are no other active classrooms to join right now.'}</Typography></CardContent>
           </Card>
         )}
         {!loading && discoverable.length > 0 && (
@@ -70,7 +74,7 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
                       <Typography sx={{ fontWeight: 750 }}>{classroom.instrument || 'All instruments'}</Typography>
                       {classroom.description && <Typography color="text.secondary">{classroom.description}</Typography>}
                       <Typography sx={{ fontWeight: 850 }}>{((classroom.price_cents || 0) / 100).toFixed(2)} {(classroom.currency || 'eur').toUpperCase()}</Typography>
-                      <Button variant="contained" disabled={joiningId === String(classroom.id) || Number(classroom.price_cents || 0) > 0} onClick={() => joinClassroom(classroom.id)} sx={{ fontWeight: 900 }}>
+                      <Button variant="contained" disabled={Boolean(joiningId) || Number(classroom.price_cents || 0) > 0} onClick={() => joinClassroom(classroom.id)} sx={{ fontWeight: 900 }}>
                         {joiningId === String(classroom.id) ? 'Joining…' : Number(classroom.price_cents || 0) > 0 ? 'Paid enrollment unavailable' : 'Join classroom'}
                       </Button>
                     </Stack>

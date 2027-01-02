@@ -33,13 +33,13 @@ export function ClassroomCard({ classroom }) {
 export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], analytics = {} }) {
   const stats = role === 'teacher'
     ? [
-      { label: 'Classrooms', value: counts.teacher_classrooms, helper: 'Classes you manage' },
+      { label: 'Classrooms', value: Math.max(Number(counts.teacher_classrooms || 0), classrooms.length), helper: 'Classes you manage' },
       { label: 'Active students', value: analytics.active_students, helper: 'Enrolled across your classrooms' },
       { label: 'Assignments', value: counts.teacher_assignments, helper: 'Draft or published' },
       { label: 'To review', value: analytics.pending_submissions, helper: 'Student submissions' },
     ]
     : [
-      { label: 'Classrooms', value: counts.student_classrooms, helper: 'Classes you attend' },
+      { label: 'Classrooms', value: Math.max(Number(counts.student_classrooms || 0), classrooms.length), helper: 'Classes you attend' },
       { label: 'Assignments', value: analytics.assigned_assignments, helper: 'Published for your classes' },
       { label: 'Practice hours', value: (Number(analytics.practice_seconds || 0) / 3600).toFixed(1), helper: 'Total logged practice' },
       { label: 'Practice sessions', value: analytics.sessions_this_week, helper: 'This week' },
@@ -47,7 +47,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
 
   return (
     <Stack spacing={4} sx={{ width: '100%', minWidth: 0 }}>
-      <Grid container spacing={3} sx={{ width: "100%", mx: "auto" }}>
+      <Grid container spacing={3} sx={{ minWidth: 0 }}>
         {stats.map((stat) => (
           <Grid item xs={6} sm={6} md={3} key={stat.label} sx={{ minWidth: 0 }}>
             <StatCard label={stat.label} value={stat.value} helper={stat.helper} />
@@ -57,7 +57,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
 
       <Box>
         <Typography variant="h4" sx={{ fontWeight: 950, mb: 2 }}>Classrooms</Typography>
-        <Grid container spacing={3} sx={{ width: '100%', mx: 'auto' }}>
+        <Grid container spacing={3} sx={{ minWidth: 0 }}>
           {classrooms.length ? classrooms.map((classroom) => (
             <Grid item xs={12} md={4} key={classroom.id} sx={{ minWidth: 0 }}>
               <ClassroomCard classroom={classroom} />
@@ -66,7 +66,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
             <Grid item xs={12}>
               <Card sx={{ border: '3px dashed var(--brutal-ink, #111)', bgcolor: 'white' }}>
                 <CardContent>
-                  <Typography sx={{ fontWeight: 900 }}>No classrooms yet. Create your first music classroom to assign exercises and review practice time.</Typography>
+                  <Typography sx={{ fontWeight: 900 }}>{role === 'teacher' ? 'Create your first classroom to assign exercises.' : 'Find and join a classroom below to start learning.'}</Typography>
                 </CardContent>
               </Card>
             </Grid>

@@ -1,11 +1,20 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { createAssignment } from '../../lib/musicGraciouslyApi';
+import { createAssignment, musicApi } from '../../lib/musicGraciouslyApi';
 import { LEARNING_INSTRUMENTS } from './InstrumentLearningStudio';
 
-export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
+export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRefresh }) {
   const available = useMemo(() => classrooms.filter((item) => item.status === 'active'), [classrooms]);
   const [classroomId, setClassroomId] = useState('');
+  const [students, setStudents] = useState([]);
+  const [targetStudent, setTargetStudent] = useState('');
+  const [rosterReady, setRosterReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setStudents([]); setTargetStudent(''); setRosterReady(false);
+    if (classroomId) musicApi.get('/api/learning/classrooms/' + classroomId + '/students').then(({data}) => { if (active) { setStudents(data.students || []); setRosterReady(true); } }).catch(() => {});
+    return () => { active = false; };
+  }, [classroomId]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueAt, setDueAt] = useState('');
@@ -35,13 +44,15 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
       await createAssignment({
         teacher_id: teacherId,
         classroom_id: classroomId,
+        ...(targetStudent && rosterReady ? { target_student_id: targetStudent } : {}),
         title: title.trim(),
         description: `${description.trim()}\n\n<!--MUSIC_EXERCISE_V2:${encodeURIComponent(JSON.stringify({ instrument, exercise_type: exerciseType, notes, tempo_bpm: Number(exerciseTempo), pitch_reference: 'concert' }))}-->`,
         due_at: dueAt ? new Date(dueAt).toISOString() : null,
         max_grade: Number(maxGrade),
         status: 'published',
       });
-      setFeedback({ type: 'success', text: 'Assignment published to the selected classroom.' });
+      if (onRefresh) await onRefresh();
+      setFeedback({ type: 'success', text: 'Assignment published to the selected recipient(s).' });
       setTitle('');
       setDescription('');
       setDueAt('');
@@ -74,6 +85,10 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
               <TextField select required label="Classroom" value={classroomId} onChange={(e) => setClassroomId(e.target.value)} fullWidth>
                 {available.map((item) => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
               </TextField>
+              {rosterReady && <TextField select label="Assign to" value={targetStudent} onChange={e => setTargetStudent(e.target.value)} fullWidth>
+                <MenuItem value="">Entire classroom</MenuItem>
+                {students.map(student => <MenuItem key={student.id} value={student.id}>{student.full_name || 'Student'}</MenuItem>)}
+              </TextField>}
               <TextField required label="Lesson or assignment title" value={title} onChange={(e) => setTitle(e.target.value)} inputProps={{ maxLength: 220 }} fullWidth />
               <TextField label="Learning goals and instructions" value={description} onChange={(e) => setDescription(e.target.value)} multiline minRows={3} fullWidth />
               <Typography variant="subtitle2" fontWeight={900}>Instrument-specific exercise target</Typography>
