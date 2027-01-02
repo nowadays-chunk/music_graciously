@@ -18,7 +18,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
     event.preventDefault();
     if (!teacherId || !classroomId || !title.trim()) return;
     const notes = exerciseNotes.split(',').map((note) => note.trim()).filter(Boolean);
-    if (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\\d$/i.test(note))) { setFeedback({ type: 'error', text: 'Enter 1–64 valid note names, such as E2, F#3 or C4.' }); return; }
+    if (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\d$/i.test(note))) { setFeedback({ type: 'error', text: 'Enter 1–64 valid note names, such as E2, F#3 or C4.' }); return; }
     if (!Number.isInteger(Number(exerciseTempo)) || Number(exerciseTempo) < 40 || Number(exerciseTempo) > 240) { setFeedback({ type: 'error', text: 'Target tempo must be between 40 and 240 BPM.' }); return; }
     setSaving(true);
     setFeedback(null);
@@ -27,7 +27,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
         teacher_id: teacherId,
         classroom_id: classroomId,
         title: title.trim(),
-        description: `${description.trim()}\\n\\n<!--GUITAR_EXERCISE_V1:${encodeURIComponent(JSON.stringify({ notes, tempo_bpm: Number(exerciseTempo) }))}-->`,
+        description: `${description.trim()}\n\n<!--GUITAR_EXERCISE_V1:${encodeURIComponent(JSON.stringify({ notes, tempo_bpm: Number(exerciseTempo) }))}-->`,
         due_at: dueAt ? new Date(dueAt).toISOString() : null,
         max_grade: Number(maxGrade),
         status: 'published',
