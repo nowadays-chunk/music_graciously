@@ -73,6 +73,30 @@ export default function InstrumentLearningStudio({ role = 'student', userId }) {
 
   useEffect(() => () => { if (audioRef.current) audioRef.current.close().catch(() => {}); }, []);
 
+  function playReference() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      const context = new AudioContextClass();
+      const start = context.currentTime + 0.08;
+      sequence.forEach((note, index) => {
+        const midi = 60 + NOTES.indexOf(note);
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = 'triangle';
+        oscillator.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+        const at = start + index * (60 / tempo);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.linearRampToValueAtTime(0.12, at + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.32);
+        oscillator.connect(gain); gain.connect(context.destination);
+        oscillator.start(at); oscillator.stop(at + 0.34);
+      });
+      window.setTimeout(() => context.close().catch(() => {}), sequence.length * (60000 / tempo) + 700);
+    } catch (_) {
+      setError('Audio playback is unavailable in this browser.');
+    }
+  }
   async function savePractice() {
     if (!userId || elapsed < 1 || saving) return;
     setSaving(true); setError(''); setNotice('');
@@ -142,6 +166,7 @@ export default function InstrumentLearningStudio({ role = 'student', userId }) {
               <Stack direction="row" flexWrap="wrap" gap={1}>
                 {sequence.map((item, index) => <Chip key={index} color={index === 0 ? 'warning' : 'default'} label={item} />)}
               </Stack>
+              <Button variant="outlined" onClick={playReference} sx={{ alignSelf: 'flex-start', fontWeight: 900 }}>Play reference tones</Button>
               {exerciseType === 'arpeggio' && <Alert severity="info">Chord tones are played one at a time, so this exercise works for keyboard, fretted, bowed and wind instruments—not only chord-playing instruments.</Alert>}
               {exerciseType === 'ear' && <Alert severity="info">Listen to the sequence, sing or play it back, then repeat at a comfortable tempo.</Alert>}
               <Typography variant="body2" color="text.secondary">Use the instrument visualizer above to find the notes and fingerings. For transposing instruments, this shared exercise displays concert-pitch note names.</Typography>
