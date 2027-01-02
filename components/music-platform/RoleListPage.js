@@ -59,7 +59,9 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
   function change(id, key, value) {
     setDrafts(old => ({...old, [id]: {...old[id], [key]:value}}));
   }
-  const items = pageContent(mode, role, dashboard);
+  const router=useRouter();
+  const lessonFilter=typeof router.query.lesson==='string'?router.query.lesson:'';
+  const items = pageContent(mode, role, dashboard).filter(item=>!lessonFilter||String(item.lesson_id)===lessonFilter);
   const isTasksPage = mode === 'tasks';
   const title = isTasksPage ? 'Tasks' : 'Assignments';
   const subtitle = isTasksPage
@@ -70,6 +72,7 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
     <Stack spacing={2} sx={{width:'100%',minWidth:0}}>
       <Typography variant="h4" fontWeight={950}>{title}</Typography>
       <Typography color="text.secondary">{subtitle}</Typography>
+      {lessonFilter&&<Alert severity="info" action={<Button onClick={()=>router.push('/dashboard/'+role+'?section='+mode)}>Show all</Button>}>Showing work linked to the selected lesson.</Alert>}
           {error && <Alert severity="error">{error}</Alert>}
           {notice && <Alert severity="success">{notice}</Alert>}
           {user && <Button onClick={onRefresh} disabled={loading || Boolean(busy)}>Refresh</Button>}
@@ -77,7 +80,7 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
           {user && !['teacher', 'student'].includes(role) && (
             <Alert severity="info">Learning workspaces are available to student and teacher accounts.</Alert>
           )}
-          {isTeacher && user && <TeacherLessonPlanner key={mode} initialWorkType={mode==='tasks'?'task':'exercise'} teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={onRefresh} />}
+          {isTeacher && user && <TeacherLessonPlanner key={mode} initialWorkType={mode==='tasks'?'task':'exercise'} initialLessonId={lessonFilter} teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={onRefresh} />}
           {(!loading || items.length>0) && (
             items.length ? items.map((item) => {
               const task = isTasksPage;
@@ -101,6 +104,7 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
                         <Chip size="small" label={item.work_type||'assignment'}/>
                         <Chip size="small" label={item.difficulty||'intermediate'}/>
                         {item.estimated_minutes!=null&&<Chip size="small" label={item.estimated_minutes+' min'}/>}
+                        {item.lesson_id&&<Chip size="small" label="Linked lesson"/>}
                         {item.component_key&&<Chip size="small" label={item.component_key}/>}
                       </Stack>
                       {item.description && <Typography sx={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{String(item.description).replace(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):[^>]+-->/g, '').trim()}</Typography>}
@@ -114,7 +118,7 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
                         </Typography>
                       )}
                       {isTeacher && task && item.assessment_audio_stored && <PerformancePlayback key={item.assessment_attempt_id} assignmentId={item.assignment_id} attemptId={item.assessment_attempt_id}/>}
-                      {isTeacher && task && item.assessment_result && <Alert severity="info">{(() => {try{const a=typeof item.assessment_result==='string'?JSON.parse(item.assessment_result):item.assessment_result;return 'Server assessment: '+(a.accuracy_percent??a.pitch_accuracy_percent)+'%';}catch{return 'Assessment available';}})()}</Alert>}
+                      {isTeacher && task && item.assessment_result && <Alert severity="info">{(() => {try{const a=typeof item.assessment_result==='string'?JSON.parse(item.assessment_result):item.assessment_result;return 'Server assessment: '+(a.accuracy_percent??a.pitch_accuracy_percent)+'%'+(a.passed!=null?' · '+(a.passed?'Passed':'Needs practice')+' · '+a.score_out_of_10+'/10':'');}catch{return 'Assessment available';}})()}</Alert>}
                       {!isTeacher && item.assessment_kind && <AssignmentAssessment readOnly={['submitted','reviewed'].includes(item.submission_status)} assignmentId={item.id} onAttempt={()=>setAttempted(old=>({...old,[item.id]:true}))}/>}
                       {isTeacher && task && <Stack spacing={1}>
                         <TextField label="Rating (1–10)" type="number" inputProps={{min:1,max:10,step:1}} value={drafts[item.id]?.rating ?? item.rating ?? ''} onChange={e => change(item.id,'rating',e.target.value)} />
