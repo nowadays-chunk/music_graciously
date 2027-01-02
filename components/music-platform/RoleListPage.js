@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import Link from 'next/link';
 import PlatformShell from './PlatformShell';
+import PerformancePlayback from './PerformancePlayback';
 import AssignmentAssessment from './AssignmentAssessment';
 import TeacherLessonPlanner from './TeacherLessonPlanner';
 import AssignmentAttachments from './AssignmentAttachments';
@@ -142,6 +143,7 @@ export default function RoleListPage({ mode }) {
                           {Math.round(Number(item.practice_seconds) / 60)} minutes practiced
                         </Typography>
                       )}
+                      {isTeacher && task && item.assessment_audio_stored && <PerformancePlayback key={item.assessment_attempt_id} assignmentId={item.assignment_id} attemptId={item.assessment_attempt_id}/>}
                       {isTeacher && task && item.assessment_result && <Alert severity="info">{(() => {try{const a=typeof item.assessment_result==='string'?JSON.parse(item.assessment_result):item.assessment_result;return 'Server assessment: '+(a.accuracy_percent??a.pitch_accuracy_percent)+'%';}catch{return 'Assessment available';}})()}</Alert>}
                       {!isTeacher && item.assessment_kind && !['submitted','reviewed'].includes(item.submission_status) && <AssignmentAssessment assignmentId={item.id} onAttempt={()=>setAttempted(old=>({...old,[item.id]:true}))}/>}
                       {isTeacher && task && <Stack spacing={1}>
