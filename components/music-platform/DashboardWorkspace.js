@@ -15,6 +15,9 @@ import {
 import {
   createAssignment,
   createClassroom,
+  releaseClassroom,
+  fetchAvailableClassrooms,
+  enrollInClassroom,
   createClassroomMessage,
   createClassroomThread,
   createMusicGeneration,
@@ -84,7 +87,9 @@ function FieldCard({ title, children }) {
 
 export default function DashboardWorkspace({ role, dashboard, userId, onRefresh }) {
   const isTeacher = role === 'teacher';
-  const classrooms = dashboard.classrooms || [];
+  const [classrooms, setClassrooms] = useState(dashboard.classrooms || []);
+  const [availableClassrooms, setAvailableClassrooms] = useState([]);
+  const [enrollingClassroomId, setEnrollingClassroomId] = useState('');
   const assignments = dashboard.assignments || [];
   const submissions = dashboard.submissions || [];
   const [error, setError] = useState('');
@@ -102,6 +107,24 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
   const [musicGenre, setMusicGenre] = useState('');
   const [musicDuration, setMusicDuration] = useState(30);
   const [submissionDrafts, setSubmissionDrafts] = useState({});
+
+  useEffect(() => {
+    setClassrooms(dashboard.classrooms || []);
+  }, [dashboard.classrooms]);
+
+  useEffect(() => {
+    if (isTeacher) return undefined;
+    let cancelled = false;
+    fetchAvailableClassrooms()
+      .then((items) => {
+        if (!cancelled) {
+          const enrolledIds = new Set((dashboard.classrooms || []).map((item) => String(item.id)));
+          setAvailableClassrooms(items.filter((item) => !enrolledIds.has(String(item.id))));
+        }
+      })
+      .catch((loadError) => { if (!cancelled) setError(messageForError(loadError)); });
+    return () => { cancelled = true; };
+  }, [isTeacher, userId, dashboard.classrooms]);
 
   useEffect(() => {
     setMusicJobs(dashboard.generationJobs || []);
@@ -253,7 +276,9 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                   variant="contained"
                   disabled={busy || !classroomName.trim()}
                   onClick={() => runAction(async () => {
-                    await createClassroom({ teacher_id: userId, name: classroomName, instrument: classroomInstrument });
+                    const result = await createClassroom({ teacher_id: userId, name: classroomName, instrument: classroomInstrument });
+                    const created = result.classroom;
+                    if (created) setClassrooms((current) => [created, ...current.filter((item) => item.id !== created.id)]);
                     setClassroomName('');
                     setClassroomInstrument('');
                   }, 'Classroom created.')}
@@ -261,6 +286,26 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                 >
                   Create classroom
                 </Button>
+              </FieldCard>
+            </Grid>
+            <Grid item xs={12}>
+              <FieldCard title="Your classrooms">
+                {classrooms.length === 0 && <Typography>No classrooms yet.</Typography>}
+                {classrooms.map((classroom) => (
+                  <Stack key={classroom.id} direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} justifyContent="space-between" sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
+                    <Stack spacing={0.25}>
+                      <Typography sx={{ fontWeight: 900 }}>{classroom.name}</Typography>
+                      <Typography variant="caption">{classroom.instrument || 'All instruments'} · {classroom.status || 'unpublished'}</Typography>
+                    </Stack>
+                    {classroom.status !== 'active' ? (
+                      <Button variant="contained" disabled={busy} onClick={() => runAction(async () => {
+                        const result = await releaseClassroom(classroom.id);
+                        const released = result.classroom;
+                        if (released) setClassrooms((current) => current.map((item) => item.id === released.id ? released : item));
+                      }, 'Classroom released. Students can now discover and join it.')}>Release to students</Button>
+                    ) : <Chip size="small" color="success" label="Visible to students" />}
+                  </Stack>
+                ))}
               </FieldCard>
             </Grid>
             <Grid item xs={12} md={6}>
@@ -306,6 +351,38 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
 
         {!isTeacher && (
           <>
+            <Grid item xs={12}>
+              <FieldCard title="My classrooms">
+                {(dashboard.classrooms || []).length === 0 && <Typography>You have not joined a classroom yet.</Typography>}
+                {(dashboard.classrooms || []).map((classroom) => (
+                  <Stack key={classroom.id} spacing={0.25} sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
+                    <Typography sx={{ fontWeight: 900 }}>{classroom.name}</Typography>
+                    <Typography variant="caption">{classroom.instrument || 'All instruments'} · {classroom.status}</Typography>
+                  </Stack>
+                ))}
+              </FieldCard>
+              <FieldCard title="Released classrooms">
+                <Typography variant="body2">Join a classroom released by a teacher. New classes are loaded from the API without refreshing the page.</Typography>
+                {availableClassrooms.length === 0 && <Typography>No new released classrooms available right now.</Typography>}
+                {availableClassrooms.map((classroom) => (
+                  <Stack key={classroom.id} direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} justifyContent="space-between" sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
+                    <Stack spacing={0.25}>
+                      <Typography sx={{ fontWeight: 900 }}>{classroom.name}</Typography>
+                      <Typography variant="caption">{classroom.instrument || 'All instruments'}</Typography>
+                    </Stack>
+                    <Button variant="contained" disabled={busy || enrollingClassroomId === classroom.id} onClick={() => runAction(async () => {
+                      setEnrollingClassroomId(classroom.id);
+                      try {
+                        await enrollInClassroom(classroom.id, userId);
+                        setAvailableClassrooms((current) => current.filter((item) => item.id !== classroom.id));
+                      } finally {
+                        setEnrollingClassroomId('');
+                      }
+                    }, 'You joined the classroom. It is now available on your dashboard.')}>Join classroom</Button>
+                  </Stack>
+                ))}
+              </FieldCard>
+            </Grid>
             <Grid item xs={12} md={7}>
               <FieldCard title="Log a practice session">
                 <TextField select label="Assignment (optional)" name="assignment_id" value={practiceForm.assignment_id} onChange={updatePractice}>
