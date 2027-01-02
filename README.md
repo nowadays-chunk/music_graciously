@@ -48,3 +48,8 @@ Music Graciously is being shaped around three major AI music systems:
 ## All-instrument learning exercises
 
 The shared practice studio supports guitar, piano, violin, bass, trumpet, saxophone, ukulele and double bass. Exercises include technique, scales, arpeggiated chord tones, rhythm and ear training, with instrument-specific prompts and visualizer links. Practice sessions store instrument and exercise metadata in the existing JSONB metrics field. Teacher assignments store targets in a versioned description marker. No migration is required. Audio pitch assessment is limited to isolated monophonic notes and uses concert-pitch targets.
+
+
+## Guided fingering coach
+
+The all-instrument practice studio includes step-by-step fingering walkthroughs for guitar, piano, violin, bass, trumpet, saxophone, ukulele and double bass. Learners can follow note-by-note prompts, mark progress and open the instrument's existing fingering visualizer. Trumpet and saxophone targets are shown in concert pitch. No backend route or database migration is required.
