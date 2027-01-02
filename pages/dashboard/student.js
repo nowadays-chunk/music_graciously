@@ -4,9 +4,10 @@ import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
 import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
-import GuitarLearningStudio from '../../components/music-platform/GuitarLearningStudio';
+import InstrumentLearningStudio from '../../components/music-platform/InstrumentLearningStudio';
 import GuitarTheoryTrainer from '../../components/music-platform/GuitarTheoryTrainer';
 import AdaptiveLearningCoach from '../../components/music-platform/AdaptiveLearningCoach';
+import AIGuitarTutor from '../../components/music-platform/AIGuitarTutor';
 import GuitarAudioAnalysis from '../../components/music-platform/GuitarAudioAnalysis';
 import PracticeRecordingReview from '../../components/music-platform/PracticeRecordingReview';
 import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
@@ -48,10 +49,11 @@ export default function StudentDashboardPage() {
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4}>
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
-            <GuitarLearningStudio role="student" userId={user.id} />
+            <InstrumentLearningStudio role="student" userId={user.id} />
             <GuitarTheoryTrainer />
             <GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
             <AdaptiveLearningCoach role="student" dashboard={dashboard} />
+            <AIGuitarTutor role="student" />
             <PracticeRecordingReview userId={user.id} />
             <DashboardWorkspace role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
           </Stack>}
