@@ -29,6 +29,17 @@ import {
   submitAssignment,
 } from '../../lib/musicGraciouslyApi';
 
+function getExerciseAssessment(submission) {
+  try {
+    const metrics = typeof submission.practice_metrics === 'string' ? JSON.parse(submission.practice_metrics) : submission.practice_metrics;
+    return metrics?.exercise_assessment || null;
+  } catch { return null; }
+}
+
+function cleanAssignmentDescription(description) {
+  return String(description || '').replace(/\\n?\\n?<!--GUITAR_EXERCISE_V1:[^>]+-->/, '').trim();
+}
+
 function messageForError(error) {
   return error?.response?.data?.detail || error.message || 'The request could not be completed.';
 }
@@ -463,6 +474,20 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                 <Stack key={submission.id} spacing={1} sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
                   <Typography sx={{ fontWeight: 900 }}>{submission.student_name || 'Student'} · {submission.assignment_title}</Typography>
                   <Typography variant="body2">{submission.classroom_name} · {Math.round(Number(submission.practice_seconds || 0) / 60)} min practiced · {submission.status}</Typography>
+                  {getExerciseAssessment(submission) && (
+                    <Card variant="outlined" sx={{ bgcolor: "#fafafa" }}>
+                      <CardContent sx={{ py: 1.5, "&:last-child": { pb: 1.5 } }}>
+                        <Typography fontWeight={900} variant="subtitle2">Latest instrument exercise assessment</Typography>
+                        <Stack direction="row" flexWrap="wrap" gap={1} sx={{ my: 1 }}>
+                          <Chip size="small" label={'Note match: ' + getExerciseAssessment(submission).pitch_accuracy_percent + '%'} />
+                          <Chip size="small" label={'Matched: ' + getExerciseAssessment(submission).matched_note_count + '/' + getExerciseAssessment(submission).expected_note_count} />
+                          <Chip size="small" label={getExerciseAssessment(submission).timing_consistency_ms == null ? 'Timing unavailable' : 'Timing variation: ' + getExerciseAssessment(submission).timing_consistency_ms + ' ms'} />
+                        </Stack>
+                        {(getExerciseAssessment(submission).note_results || []).map((item) => <Typography key={item.index} variant="caption" display="block">{item.index}. {item.expected_note} → {item.detected_note || 'Not detected'} · {item.matched ? 'Match' : 'Review'}</Typography>)}
+                        {(getExerciseAssessment(submission).recommendations || []).map((item, index) => <Typography key={index} variant="caption" color="text.secondary" display="block">{item}</Typography>)}
+                      </CardContent>
+                    </Card>
+                  )}
                   <TextField
                     label="Grade"
                     type="number"
@@ -501,7 +526,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
             <Stack key={assignment.id} spacing={0.75} sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
               <Typography sx={{ fontWeight: 900 }}>{assignment.title}</Typography>
               <Typography variant="body2">{assignment.classroom_name} · {assignment.due_at ? `Due ${new Date(assignment.due_at).toLocaleDateString()}` : 'No due date'}</Typography>
-              {assignment.description && <Typography variant="body2">{assignment.description}</Typography>}
+              {cleanAssignmentDescription(assignment.description) && <Typography variant="body2">{cleanAssignmentDescription(assignment.description)}</Typography>}
               {assignment.teacher_feedback && <Alert severity="info">Teacher feedback: {assignment.teacher_feedback}</Alert>}
               <Button
                 variant="outlined"
