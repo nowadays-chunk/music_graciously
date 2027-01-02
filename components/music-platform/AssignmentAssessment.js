@@ -26,7 +26,7 @@ async function wavFromRecording(blob) {
   } finally {await context.close();}
 }
 
-export default function AssignmentAssessment({assignmentId,onAttempt}){
+export default function AssignmentAssessment({assignmentId,onAttempt,readOnly=false}){
   const [spec,setSpec]=useState(null),[result,setResult]=useState(null),[answers,setAnswers]=useState({}),[error,setError]=useState(''),[busy,setBusy]=useState(false),[recording,setRecording]=useState(false),[file,setFile]=useState(null);
   const [sharingAvailable,setSharingAvailable]=useState(false),[share,setShare]=useState(false),[recordings,setRecordings]=useState([]);
   const rec=useRef(null),stream=useRef(null),timer=useRef(null),mounted=useRef(false);
@@ -90,25 +90,26 @@ export default function AssignmentAssessment({assignmentId,onAttempt}){
     <Typography fontWeight={900}>Assigned assessment</Typography>
     {error&&<Alert severity="warning">{error}</Alert>}
     {!spec&&!error&&<Typography>Loading assessment…</Typography>}
-    {spec?.kind==='quiz'&&spec.questions.map((q,i)=><TextField key={i} select label={q.prompt} value={answers[i]??''} onChange={e=>setAnswers(old=>({...old,[i]:e.target.value}))} disabled={busy}>
+    {!readOnly&&spec?.kind==='quiz'&&spec.questions.map((q,i)=><TextField key={i} select label={q.prompt} value={answers[i]??''} onChange={e=>setAnswers(old=>({...old,[i]:e.target.value}))} disabled={busy}>
       {q.options.map((o,j)=><MenuItem key={j} value={j}>{o}</MenuItem>)}
     </TextField>)}
-    {spec?.kind==='performance'&&<>
+    {!readOnly&&spec?.kind==='performance'&&<>
       <Typography>Target: {spec.notes.join(' · ')} · {spec.tempo_bpm} BPM</Typography>
       <Typography variant="caption">Record isolated notes for up to 9 seconds. Audio is sent for analysis. Saving and sharing is optional. Chords are not reliably assessed.</Typography>
       <Button disabled={busy} variant="outlined" onClick={()=>recording?rec.current?.stop():record()}>{recording?'Stop recording':'Record microphone'}</Button>
       <Button component="label" disabled={busy||recording}>Upload WAV<input hidden type="file" accept=".wav,audio/wav" onChange={e=>{setFile(e.target.files?.[0]||null);e.target.value='';}}/></Button>
       {file&&<Typography variant="caption">Recording ready for assessment.</Typography>}
       {sharingAvailable&&<FormControlLabel control={<Checkbox checked={share} onChange={e=>setShare(e.target.checked)} disabled={busy||recording}/>} label="Save this recording for my teacher (available for 30 days after upload)"/>}
-      {recordings.map(r=><Stack key={r.attempt_id} direction={{xs:'column',sm:'row'}} alignItems={{sm:'center'}} spacing={1}><Typography variant="body2">Shared recording · {new Date(r.created_at).toLocaleString()}</Typography><Button disabled={busy} onClick={async()=>{setBusy(true);try{await musicApi.delete(base+'/recordings/'+r.attempt_id);setRecordings(old=>old.filter(x=>x.attempt_id!==r.attempt_id));}catch{setError('Could not remove recording.');}finally{setBusy(false);}}}>Remove recording</Button></Stack>)}
+
     </>}
-    {spec?.kind&&<Button variant="contained" disabled={busy||recording||(spec.kind==='quiz'?spec.questions.some((_,i)=>answers[i]==null):!file)} onClick={assess}>Check my work</Button>}
+      {recordings.map(r=><Stack key={r.attempt_id} direction={{xs:'column',sm:'row'}} alignItems={{sm:'center'}} spacing={1}><Typography variant="body2">Shared recording · {new Date(r.created_at).toLocaleString()}</Typography><Button disabled={busy} onClick={async()=>{setBusy(true);try{await musicApi.delete(base+'/recordings/'+r.attempt_id);setRecordings(old=>old.filter(x=>x.attempt_id!==r.attempt_id));}catch{setError('Could not remove recording.');}finally{setBusy(false);}}}>Remove recording</Button></Stack>)}
+    {!readOnly&&spec?.kind&&<Button variant="contained" disabled={busy||recording||(spec.kind==='quiz'?spec.questions.some((_,i)=>answers[i]==null):!file)} onClick={assess}>Check my work</Button>}
     {result&&<>
       <Chip sx={{alignSelf:'flex-start'}} label={'Accuracy: '+(result.accuracy_percent??result.pitch_accuracy_percent)+'%'} />
       {result.correct!=null&&<Typography>{result.correct} / {result.total} correct answers</Typography>}
       {result.note_results?.map(n=><Typography key={n.index} variant="body2">{n.expected_note} → {n.detected_note||'Not detected'} · {n.matched?'Match':'Try again'}</Typography>)}
       {result.recommendations?.map((t,i)=><Typography key={i} variant="body2">{t}</Typography>)}
-      <Alert severity="success">Assessment result saved. Submit your assignment for teacher review.</Alert>
+      <Alert severity="success">{readOnly?'Assessment result saved.':'Assessment result saved. Submit your assignment for teacher review.'}</Alert>
     </>}
   </Stack>;
 }
