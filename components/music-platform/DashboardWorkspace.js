@@ -16,8 +16,6 @@ import {
   createAssignment,
   createClassroom,
   releaseClassroom,
-  fetchAvailableClassrooms,
-  enrollInClassroom,
   createClassroomMessage,
   createClassroomThread,
   createMusicGeneration,
@@ -62,7 +60,7 @@ function isGenerationDone(status) {
 
 function JobList({ title, jobs, kind }) {
   return (
-    <Card sx={{ border: '3px solid var(--brutal-ink, #111)', bgcolor: 'white', height: '100%' }}>
+    <Card sx={{ border: '3px solid var(--brutal-ink, #111)', bgcolor: 'white', height: 'auto' }}>
       <CardContent>
         <Stack spacing={1.5}>
           <Typography variant="h5" sx={{ fontWeight: 950 }}>{title}</Typography>
@@ -93,7 +91,7 @@ function JobList({ title, jobs, kind }) {
 
 function FieldCard({ title, children }) {
   return (
-    <Card sx={{ border: '3px solid var(--brutal-ink, #111)', boxShadow: { xs: '2px 2px 0 var(--brutal-ink, #111)', sm: '4px 4px 0 var(--brutal-ink, #111)' }, bgcolor: 'white', height: '100%', minWidth: 0 }}>
+    <Card sx={{ border: '3px solid var(--brutal-ink, #111)', boxShadow: { xs: '2px 2px 0 var(--brutal-ink, #111)', sm: '4px 4px 0 var(--brutal-ink, #111)' }, bgcolor: 'white', height: 'auto', minWidth: 0 }}>
       <CardContent sx={{ p: { xs: 2, sm: 2.5 }, '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
         <Stack spacing={2} sx={{ minWidth: 0, '& .MuiFormControl-root': { width: '100%', minWidth: 0 }, '& .MuiButton-root': { width: { xs: '100%', sm: 'fit-content' }, minHeight: 44 }, '& audio': { maxWidth: '100%' } }}>
           <Typography variant="h5" sx={{ fontWeight: 950 }}>{title}</Typography>
@@ -107,8 +105,6 @@ function FieldCard({ title, children }) {
 export default function DashboardWorkspace({ role, dashboard, userId, onRefresh }) {
   const isTeacher = role === 'teacher';
   const [classrooms, setClassrooms] = useState(dashboard.classrooms || []);
-  const [availableClassrooms, setAvailableClassrooms] = useState([]);
-  const [enrollingClassroomId, setEnrollingClassroomId] = useState('');
   const assignments = dashboard.assignments || [];
   const submissions = dashboard.submissions || [];
   const [error, setError] = useState('');
@@ -130,20 +126,6 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
   useEffect(() => {
     setClassrooms(dashboard.classrooms || []);
   }, [dashboard.classrooms]);
-
-  useEffect(() => {
-    if (isTeacher) return undefined;
-    let cancelled = false;
-    fetchAvailableClassrooms()
-      .then((items) => {
-        if (!cancelled) {
-          const enrolledIds = new Set((dashboard.classrooms || []).map((item) => String(item.id)));
-          setAvailableClassrooms(items.filter((item) => !enrolledIds.has(String(item.id))));
-        }
-      })
-      .catch((loadError) => { if (!cancelled) setError(messageForError(loadError)); });
-    return () => { cancelled = true; };
-  }, [isTeacher, userId, dashboard.classrooms]);
 
   useEffect(() => {
     setMusicJobs(dashboard.generationJobs || []);
@@ -284,7 +266,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
 
-      <Grid container spacing={{ xs: 2, sm: 3 }} sx={{ minWidth: 0 }}>
+      <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="flex-start" sx={{ minWidth: 0 }}>
         {isTeacher && (
           <>
             <Grid item xs={12} md={6}>
@@ -370,38 +352,6 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
 
         {!isTeacher && (
           <>
-            <Grid item xs={12}>
-              <FieldCard title="My classrooms">
-                {(dashboard.classrooms || []).length === 0 && <Typography>You have not joined a classroom yet.</Typography>}
-                {(dashboard.classrooms || []).map((classroom) => (
-                  <Stack key={classroom.id} spacing={0.25} sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
-                    <Typography sx={{ fontWeight: 900 }}>{classroom.name}</Typography>
-                    <Typography variant="caption">{classroom.instrument || 'All instruments'} · {classroom.status}</Typography>
-                  </Stack>
-                ))}
-              </FieldCard>
-              <FieldCard title="Released classrooms">
-                <Typography variant="body2">Join a classroom released by a teacher. New classes are loaded from the API without refreshing the page.</Typography>
-                {availableClassrooms.length === 0 && <Typography>No new released classrooms available right now.</Typography>}
-                {availableClassrooms.map((classroom) => (
-                  <Stack key={classroom.id} direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} justifyContent="space-between" sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
-                    <Stack spacing={0.25}>
-                      <Typography sx={{ fontWeight: 900 }}>{classroom.name}</Typography>
-                      <Typography variant="caption">{classroom.instrument || 'All instruments'}</Typography>
-                    </Stack>
-                    <Button variant="contained" disabled={busy || enrollingClassroomId === classroom.id} onClick={() => runAction(async () => {
-                      setEnrollingClassroomId(classroom.id);
-                      try {
-                        await enrollInClassroom(classroom.id, userId);
-                        setAvailableClassrooms((current) => current.filter((item) => item.id !== classroom.id));
-                      } finally {
-                        setEnrollingClassroomId('');
-                      }
-                    }, 'You joined the classroom. It is now available on your dashboard.')}>Join classroom</Button>
-                  </Stack>
-                ))}
-              </FieldCard>
-            </Grid>
             <Grid item xs={12} md={7}>
               <FieldCard title="Log a practice session">
                 <TextField select label="Assignment (optional)" name="assignment_id" value={practiceForm.assignment_id} onChange={updatePractice}>
@@ -433,7 +383,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
         )}
       </Grid>
 
-      <Grid container spacing={3}>
+      <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="flex-start">
         <Grid item xs={12} md={6}>
           <FieldCard title="AI music generation">
             <TextField label="Describe the music" value={musicPrompt} onChange={(event) => setMusicPrompt(event.target.value)} multiline minRows={2} required />
@@ -462,7 +412,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
       </Grid>
 
       {isTeacher ? (
-        <Grid container spacing={3}>
+        <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="flex-start">
           <Grid item xs={12} md={6}>
             <FieldCard title="Assignments">
               {assignments.length === 0 && <Typography>No assignments yet. Publish one above.</Typography>}
