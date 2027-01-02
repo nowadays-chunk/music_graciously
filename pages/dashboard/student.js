@@ -12,6 +12,7 @@ import AIGuitarTutor from '../../components/music-platform/AIGuitarTutor';
 import GuitarAudioAnalysis from '../../components/music-platform/GuitarAudioAnalysis';
 import PracticeRecordingReview from '../../components/music-platform/PracticeRecordingReview';
 import StudentClassroomDiscovery from '../../components/music-platform/StudentClassroomDiscovery';
+import LessonCalendar from '../../components/music-platform/LessonCalendar';
 import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
@@ -52,6 +53,7 @@ export default function StudentDashboardPage() {
           {user && <Stack spacing={4}>
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
             <StudentClassroomDiscovery userId={user.id} enrolledClassrooms={dashboard.classrooms} onJoined={() => loadDashboard(user.id)} />
+            <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />
             <InstrumentLearningStudio role="student" userId={user.id} />
             <GuitarTheoryTrainer />
             <GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
