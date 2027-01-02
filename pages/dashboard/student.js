@@ -7,6 +7,7 @@ import DashboardWorkspace from '../../components/music-platform/DashboardWorkspa
 import InstrumentLearningStudio from '../../components/music-platform/InstrumentLearningStudio';
 import GuitarTheoryTrainer from '../../components/music-platform/GuitarTheoryTrainer';
 import AdaptiveLearningCoach from '../../components/music-platform/AdaptiveLearningCoach';
+import LearningProgressPanel from '../../components/music-platform/LearningProgressPanel';
 import AIGuitarTutor from '../../components/music-platform/AIGuitarTutor';
 import GuitarAudioAnalysis from '../../components/music-platform/GuitarAudioAnalysis';
 import PracticeRecordingReview from '../../components/music-platform/PracticeRecordingReview';
@@ -52,6 +53,7 @@ export default function StudentDashboardPage() {
             <InstrumentLearningStudio role="student" userId={user.id} />
             <GuitarTheoryTrainer />
             <GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
+            <LearningProgressPanel role="student" progress={dashboard.learningProgress} />
             <AdaptiveLearningCoach role="student" dashboard={dashboard} />
             <AIGuitarTutor role="student" />
             <PracticeRecordingReview userId={user.id} />
