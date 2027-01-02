@@ -77,7 +77,7 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
           {user && !['teacher', 'student'].includes(role) && (
             <Alert severity="info">Learning workspaces are available to student and teacher accounts.</Alert>
           )}
-          {isTeacher && mode==='assignments' && user && <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={onRefresh} />}
+          {isTeacher && user && <TeacherLessonPlanner key={mode} initialWorkType={mode==='tasks'?'task':'exercise'} teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={onRefresh} />}
           {(!loading || items.length>0) && (
             items.length ? items.map((item) => {
               const task = isTasksPage;
