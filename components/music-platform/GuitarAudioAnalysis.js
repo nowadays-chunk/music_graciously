@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
-import { analyzeGuitarAudio } from '../../lib/musicGraciouslyApi';
+import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { analyzeGuitarAudio, assessGuitarExercise } from '../../lib/musicGraciouslyApi';
 
 export default function GuitarAudioAnalysis() {
   const [file, setFile] = useState(null);
   const [analysis, setAnalysis] = useState(null);
+  const [assessment, setAssessment] = useState(null);
+  const [exerciseNotes, setExerciseNotes] = useState('E2, A2, D3, G3');
+  const [targetTempo, setTargetTempo] = useState(90);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -23,9 +26,23 @@ export default function GuitarAudioAnalysis() {
     }
   }
 
+  async function runExerciseAssessment() {
+    if (!file || loading) return;
+    const notes = exerciseNotes.split(',').map((note) => note.trim()).filter(Boolean);
+    if (!notes.length || notes.length > 64) { setError('Enter between 1 and 64 note names, separated by commas.'); return; }
+    setLoading(true); setError(''); setAssessment(null);
+    try {
+      const response = await assessGuitarExercise(file, notes, Number(targetTempo));
+      setAssessment(response.assessment);
+    } catch (requestError) {
+      setError(requestError?.response?.data?.detail || requestError.message || 'Exercise assessment failed.');
+    } finally { setLoading(false); }
+  }
+
   function selectFile(event) {
     const next = event.target.files?.[0] || null;
     setAnalysis(null);
+    setAssessment(null);
     setError('');
     if (!next) {
       setFile(null);
