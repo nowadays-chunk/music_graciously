@@ -1,0 +1,86 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Grid, Stack, Typography } from '@mui/material';
+import { enrollInClassroom, fetchAvailableClassrooms } from '../../lib/musicGraciouslyApi';
+
+export default function StudentClassroomDiscovery({ userId, enrolledClassrooms = [], onJoined }) {
+  const [classrooms, setClassrooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [joiningId, setJoiningId] = useState('');
+  const [error, setError] = useState('');
+  const [joinedIds, setJoinedIds] = useState([]);
+
+  const enrolledIds = useMemo(
+    () => new Set([...enrolledClassrooms.map((item) => String(item.id)), ...joinedIds.map(String)]),
+    [enrolledClassrooms, joinedIds]
+  );
+
+  const loadClassrooms = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const available = await fetchAvailableClassrooms();
+      setClassrooms(Array.isArray(available) ? available : []);
+    } catch (err) {
+      setError(err?.response?.data?.detail || err.message || 'Unable to load available classrooms.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadClassrooms(); }, [loadClassrooms]);
+
+  async function joinClassroom(classroomId) {
+    setJoiningId(String(classroomId));
+    setError('');
+    try {
+      await enrollInClassroom(classroomId, userId);
+      setJoinedIds((current) => [...new Set([...current, String(classroomId)])]);
+      if (onJoined) await onJoined();
+    } catch (err) {
+      setError(err?.response?.data?.detail || err.message || 'Unable to join this classroom.');
+    } finally {
+      setJoiningId('');
+    }
+  }
+
+  const discoverable = classrooms.filter((classroom) => !enrolledIds.has(String(classroom.id)));
+
+  return (
+    <Box sx={{ width: '100%', minWidth: 0 }}>
+      <Stack spacing={2}>
+        <Box>
+          <Typography variant="h4" sx={{ fontWeight: 950 }}>Discover classrooms</Typography>
+          <Typography sx={{ fontWeight: 700, color: 'text.secondary' }}>Join an active classroom to see its assignments and teacher updates on your dashboard.</Typography>
+        </Box>
+        {error && <Alert severity="error" action={<Button color="inherit" size="small" onClick={loadClassrooms}>Retry</Button>}>{error}</Alert>}
+        {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}><CircularProgress size={26} /></Box>}
+        {!loading && discoverable.length === 0 && (
+          <Card sx={{ width: '100%', border: '3px dashed var(--brutal-ink, #111)', boxSizing: 'border-box' }}>
+            <CardContent><Typography sx={{ fontWeight: 850 }}>You are up to date. There are no other active classrooms to join right now.</Typography></CardContent>
+          </Card>
+        )}
+        {!loading && discoverable.length > 0 && (
+          <Grid container spacing={2} sx={{ width: '100%', m: 0 }}>
+            {discoverable.map((classroom) => (
+              <Grid item xs={12} sm={6} md={4} key={classroom.id} sx={{ minWidth: 0 }}>
+                <Card sx={{ height: '100%', border: '3px solid var(--brutal-ink, #111)', boxShadow: { xs: '4px 4px 0 var(--brutal-ink, #111)', sm: '6px 6px 0 var(--brutal-ink, #111)' }, bgcolor: 'white', boxSizing: 'border-box' }}>
+                  <CardContent>
+                    <Stack spacing={1.5}>
+                      <Typography variant="h5" sx={{ fontWeight: 950, overflowWrap: 'anywhere' }}>{classroom.name}</Typography>
+                      <Typography sx={{ fontWeight: 750 }}>{classroom.instrument || 'All instruments'}</Typography>
+                      {classroom.description && <Typography color="text.secondary">{classroom.description}</Typography>}
+                      <Typography sx={{ fontWeight: 850 }}>{((classroom.price_cents || 0) / 100).toFixed(2)} {(classroom.currency || 'eur').toUpperCase()}</Typography>
+                      <Button variant="contained" disabled={joiningId === String(classroom.id) || Number(classroom.price_cents || 0) > 0} onClick={() => joinClassroom(classroom.id)} sx={{ fontWeight: 900 }}>
+                        {joiningId === String(classroom.id) ? 'Joining…' : Number(classroom.price_cents || 0) > 0 ? 'Paid enrollment unavailable' : 'Join classroom'}
+                      </Button>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        )}
+      </Stack>
+    </Box>
+  );
+}

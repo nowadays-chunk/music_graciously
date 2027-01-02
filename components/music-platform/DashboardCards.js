@@ -15,7 +15,7 @@ export function StatCard({ label, value, helper }) {
 
 export function ClassroomCard({ classroom }) {
   return (
-    <Card sx={{ border: '3px solid var(--brutal-ink, #111)', bgcolor: 'white' }}>
+    <Card sx={{ width: '100%', minWidth: 0, border: '3px solid var(--brutal-ink, #111)', boxShadow: { xs: '4px 4px 0 var(--brutal-ink, #111)', sm: '6px 6px 0 var(--brutal-ink, #111)' }, bgcolor: 'white', boxSizing: 'border-box' }}>
       <CardContent>
         <Stack spacing={1}>
           <Typography variant="h5" sx={{ fontWeight: 950 }}>{classroom.name}</Typography>
@@ -46,10 +46,10 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
     ];
 
   return (
-    <Stack spacing={4}>
-      <Grid container spacing={3}>
+    <Stack spacing={4} sx={{ width: '100%', minWidth: 0 }}>
+      <Grid container spacing={3} sx={{ width: "100%", mx: "auto" }}>
         {stats.map((stat) => (
-          <Grid item xs={6} sm={6} md={3} key={stat.label}>
+          <Grid item xs={6} sm={6} md={3} key={stat.label} sx={{ minWidth: 0 }}>
             <StatCard label={stat.label} value={stat.value} helper={stat.helper} />
           </Grid>
         ))}
@@ -57,9 +57,9 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
 
       <Box>
         <Typography variant="h4" sx={{ fontWeight: 950, mb: 2 }}>Classrooms</Typography>
-        <Grid container spacing={3}>
+        <Grid container spacing={3} sx={{ width: '100%', mx: 'auto' }}>
           {classrooms.length ? classrooms.map((classroom) => (
-            <Grid item xs={12} md={4} key={classroom.id}>
+            <Grid item xs={12} md={4} key={classroom.id} sx={{ minWidth: 0 }}>
               <ClassroomCard classroom={classroom} />
             </Grid>
           )) : (
