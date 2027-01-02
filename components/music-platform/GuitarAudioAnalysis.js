@@ -80,6 +80,32 @@ export default function GuitarAudioAnalysis() {
               {loading ? <><CircularProgress size={16} color="inherit" sx={{ mr: 1 }} />Analyzing</> : 'Analyze recording'}
             </Button>
           </Stack>
+          <Divider />
+          <Typography variant="subtitle1" fontWeight={900}>Assess against an exercise</Typography>
+          <Typography variant="body2" color="text.secondary">Enter one expected note per beat, in sequence. Example: E2, A2, D3, G3. The first detected onset anchors the sequence.</Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+            <TextField fullWidth size="small" label="Expected notes (comma-separated)" value={exerciseNotes} onChange={(event) => setExerciseNotes(event.target.value)} />
+            <TextField size="small" type="number" label="Target BPM" value={targetTempo} onChange={(event) => setTargetTempo(event.target.value)} inputProps={{ min: 40, max: 240 }} sx={{ minWidth: { sm: 130 } }} />
+          </Stack>
+          <Button variant="outlined" disabled={!file || loading} onClick={runExerciseAssessment} sx={{ alignSelf: 'flex-start', fontWeight: 900, minHeight: 42 }}>{loading ? 'Assessing…' : 'Assess exercise'}</Button>
+          {assessment && (
+            <Stack spacing={1.5}>
+              <Typography variant="h6" fontWeight={950}>Exercise feedback</Typography>
+              <Stack direction="row" flexWrap="wrap" gap={1}>
+                <Chip color={assessment.pitch_accuracy_percent >= 80 ? 'success' : 'default'} label={'Note match: ' + assessment.pitch_accuracy_percent + '%'} />
+                <Chip label={'Matched: ' + assessment.matched_note_count + '/' + assessment.expected_note_count} />
+                <Chip label={assessment.timing_consistency_ms == null ? 'Timing: insufficient data' : 'Timing variation: ' + assessment.timing_consistency_ms + ' ms'} />
+              </Stack>
+              <Box sx={{ overflowX: 'auto' }}>
+                <Table size="small" aria-label="Exercise assessment results">
+                  <TableHead><TableRow><TableCell>Step</TableCell><TableCell>Expected</TableCell><TableCell>Detected</TableCell><TableCell>Result</TableCell><TableCell>Timing</TableCell></TableRow></TableHead>
+                  <TableBody>{assessment.note_results.map((item) => <TableRow key={item.index}><TableCell>{item.index}</TableCell><TableCell>{item.expected_note}</TableCell><TableCell>{item.detected_note || 'Not detected'}</TableCell><TableCell>{item.matched ? 'Match' : 'Check note'}</TableCell><TableCell>{item.timing_error_ms == null ? '—' : item.timing_error_ms + ' ms'}</TableCell></TableRow>)}</TableBody>
+                </Table>
+              </Box>
+              {assessment.recommendations.map((item, index) => <Alert key={index} severity="info">{item}</Alert>)}
+              {assessment.scoring_notes.map((item, index) => <Typography key={index} variant="caption" color="text.secondary">• {item}</Typography>)}
+            </Stack>
+          )}
           {error && <Alert severity="warning">{error}</Alert>}
           {analysis && (
             <Stack spacing={2}>
