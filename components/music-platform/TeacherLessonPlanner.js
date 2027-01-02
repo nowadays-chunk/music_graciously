@@ -15,6 +15,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
     if (classroomId) musicApi.get('/api/platform/classrooms/' + classroomId + '/students').then(({data}) => { if (active) { setStudents(data.students || []); setRosterReady(true); } }).catch(() => {});
     return () => { active = false; };
   }, [classroomId]);
+  const [componentKey, setComponentKey] = useState('instrument-studio');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueAt, setDueAt] = useState('');
@@ -44,6 +45,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
       await createAssignment({
         teacher_id: teacherId,
         classroom_id: classroomId,
+        component_key: componentKey,
         ...(targetStudent && rosterReady ? { target_student_id: targetStudent } : {}),
         title: title.trim(),
         description: `${description.trim()}\n\n<!--MUSIC_EXERCISE_V2:${encodeURIComponent(JSON.stringify({ instrument, exercise_type: exerciseType, notes, tempo_bpm: Number(exerciseTempo), pitch_reference: 'concert' }))}-->`,
@@ -91,6 +93,14 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
               </TextField>}
               <TextField required label="Lesson or assignment title" value={title} onChange={(e) => setTitle(e.target.value)} inputProps={{ maxLength: 220 }} fullWidth />
               <TextField label="Learning goals and instructions" value={description} onChange={(e) => setDescription(e.target.value)} multiline minRows={3} fullWidth />
+              <TextField select label="Learning component" value={componentKey} onChange={e => setComponentKey(e.target.value)} fullWidth>
+                <MenuItem value="instrument-studio">Instrument studio</MenuItem>
+                <MenuItem value="theory-trainer">Theory trainer</MenuItem>
+                <MenuItem value="audio-analysis">Audio analysis</MenuItem>
+                <MenuItem value="ear-training">Ear training</MenuItem>
+                <MenuItem value="practice-recording">Practice recording</MenuItem>
+                <MenuItem value="general">General assignment</MenuItem>
+              </TextField>
               <Typography variant="subtitle2" fontWeight={900}>Instrument-specific exercise target</Typography>
               <TextField select label="Instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} fullWidth>
                 {LEARNING_INSTRUMENTS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
