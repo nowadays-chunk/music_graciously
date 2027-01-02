@@ -13,6 +13,7 @@ import ClassroomMessageCenter from '../../components/music-platform/ClassroomMes
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
 import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
 import InstrumentLearningStudio from '../../components/music-platform/InstrumentLearningStudio';
+import RhythmIntervalTrainer from '../../components/music-platform/RhythmIntervalTrainer';
 import GuitarTheoryTrainer from '../../components/music-platform/GuitarTheoryTrainer';
 import AdaptiveLearningCoach from '../../components/music-platform/AdaptiveLearningCoach';
 import LearningProgressPanel from '../../components/music-platform/LearningProgressPanel';
@@ -64,7 +65,7 @@ export default function StudentDashboardPage() {
             {section === 'practice' && resource==='audio-analysis' && <Box id="audio-analysis" sx={{minWidth:0,scrollMarginTop:24}}><GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} /></Box>}
             {section === 'progress' && resource==='analytics' && <LearningProgressPanel role="student" progress={dashboard.learningProgress} />}
             {section === 'progress' && resource==='coach' && <AdaptiveLearningCoach role="student" dashboard={dashboard} />}
-            {section==='practice'&&resource==='ear-training'&&<Button href='/ear-training' variant='contained'>Open ear training exercises</Button>}
+            {section==='practice'&&resource==='ear-training'&&<><RhythmIntervalTrainer/><Button href='/ear-training' variant='outlined'>Explore additional listening exercises</Button></>}
             {section === 'practice' && resource==='tutor' && <AIGuitarTutor role="student" />}
             {section === 'practice' && resource==='practice-recording' && <Box id="practice-recording" sx={{minWidth:0,scrollMarginTop:24}}><PracticeRecordingReview userId={user.id} /></Box>}
 
