@@ -44,8 +44,12 @@ export default function GuitarAudioAnalysis({ assignments = [], userId, onRefres
     if (!notes.length || notes.length > 64) { setError('Enter between 1 and 64 note names, separated by commas.'); return; }
     setLoading(true); setError(''); setAssessment(null);
     try {
-      const response = await assessGuitarExercise(file, notes, Number(targetTempo));
+      const [response, audioResponse] = await Promise.all([
+        assessGuitarExercise(file, notes, Number(targetTempo)),
+        analyzeGuitarAudio(file),
+      ]);
       setAssessment(response.assessment);
+      setAnalysis(audioResponse.analysis);
     } catch (requestError) {
       setError(requestError?.response?.data?.detail || requestError.message || 'Exercise assessment failed.');
     } finally { setLoading(false); }
@@ -126,6 +130,12 @@ export default function GuitarAudioAnalysis({ assignments = [], userId, onRefres
             </Button>
           </Stack>
           <Divider />
+          {assignments.filter((item) => item.status === 'published').length > 0 && (
+            <TextField select fullWidth size="small" label="Submit against classroom assignment (optional)" value={selectedAssignmentId} onChange={(event) => chooseAssignment(event.target.value)}>
+              <MenuItem value="">Personal practice (not submitted)</MenuItem>
+              {assignments.filter((item) => item.status === 'published').map((item) => <MenuItem key={item.id} value={item.id}>{item.title} · {item.classroom_name}</MenuItem>)}
+            </TextField>
+          )}
           <Typography variant="subtitle1" fontWeight={900}>Assess against an exercise</Typography>
           <Typography variant="body2" color="text.secondary">Enter one expected note per beat, in sequence. Example: E2, A2, D3, G3. The first detected onset anchors the sequence.</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
