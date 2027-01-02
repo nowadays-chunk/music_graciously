@@ -336,7 +336,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
 
         {!isTeacher && (section==='all'||section==='practice') && (
           <>
-            <Grid item xs={12} md={7}>
+            {(!resource||resource==='log') && <Grid item xs={12} md={resource?12:7}>
               <FieldCard title="Log a practice session">
                 <TextField select label="Assignment (optional)" displayEmpty name="assignment_id" value={practiceForm.assignment_id} onChange={updatePractice}>
                   <MenuItem value="">Independent practice (no assignment)</MenuItem>
@@ -351,8 +351,8 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
                   Save practice session
                 </Button>
               </FieldCard>
-            </Grid>
-            <Grid item xs={12} md={5}>
+            </Grid>}
+            {(!resource||resource==='history') && <Grid item xs={12} md={resource?12:5}>
               <FieldCard title="Recent practice">
                 {(dashboard.practiceSessions || []).length === 0 && <Typography>No practice sessions logged yet.</Typography>}
                 {(dashboard.practiceSessions || []).map((session) => (
@@ -363,7 +363,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
                   </Stack>
                 ))}
               </FieldCard>
-            </Grid>
+            </Grid>}
           </>
         )}
       </Grid>
