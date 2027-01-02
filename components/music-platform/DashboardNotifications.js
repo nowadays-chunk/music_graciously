@@ -20,6 +20,7 @@ function buildNotifications({ role, assignments = [], submissions = [], messages
       const due = toDate(assignment.due_at);
       const status = String(assignment.submission_status || '').toLowerCase();
       const completed = status === 'submitted' || status === 'reviewed';
+      if(!completed)items.push({id:'assigned-'+assignment.id,priority:3,severity:'info',title:'New learning work',detail:assignment.title+' · '+(assignment.classroom_name||'Classroom')});
       if (due && !completed) {
         const remaining = due.getTime() - now;
         if (remaining < 0) {
@@ -33,12 +34,10 @@ function buildNotifications({ role, assignments = [], submissions = [], messages
       }
     });
   } else {
-    submissions.filter((submission) => !['reviewed', 'graded'].includes(String(submission.status || '').toLowerCase())).forEach((submission) => {
-      items.push({ id: `review-${submission.id}`, priority: 1, severity: 'warning', title: 'Submission awaiting review', detail: `${submission.student_name || 'A student'} submitted ${submission.assignment_title || 'an assignment'}.` });
+    submissions.filter((submission) => submission.status==='submitted').forEach((submission) => {
+      items.push({ id: `review-${submission.id}-${submission.submitted_at||''}`, priority: 1, severity: 'warning', title: 'Submission awaiting review', detail: `${submission.student_name || 'A student'} submitted ${submission.assignment_title || 'an assignment'}.` });
     });
-    assignments.filter((assignment) => Number(assignment.pending_submissions || 0) > 0).forEach((assignment) => {
-      items.push({ id: `pending-${assignment.id}`, priority: 2, severity: 'info', title: 'Work to review', detail: `${assignment.pending_submissions} submission(s) are waiting for ${assignment.title}.` });
-    });
+
   }
 
   messages.forEach((message) => {
