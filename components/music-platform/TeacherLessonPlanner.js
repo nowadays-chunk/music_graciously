@@ -3,7 +3,7 @@ import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typograph
 import { createAssignment } from '../../lib/musicGraciouslyApi';
 import { LEARNING_INSTRUMENTS } from './InstrumentLearningStudio';
 
-export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
+export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRefresh }) {
   const available = useMemo(() => classrooms.filter((item) => item.status === 'active'), [classrooms]);
   const [classroomId, setClassroomId] = useState('');
   const [title, setTitle] = useState('');
@@ -41,6 +41,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
         max_grade: Number(maxGrade),
         status: 'published',
       });
+      if (onRefresh) await onRefresh();
       setFeedback({ type: 'success', text: 'Assignment published to the selected classroom.' });
       setTitle('');
       setDescription('');
