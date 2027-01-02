@@ -83,7 +83,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
               <TextField select label="Exercise type" value={exerciseType} onChange={(event) => setExerciseType(event.target.value)} fullWidth>
                 <MenuItem value="technique">Technique</MenuItem><MenuItem value="scale">Scale</MenuItem><MenuItem value="arpeggio">Arpeggio / chord tones</MenuItem><MenuItem value="rhythm">Rhythm</MenuItem><MenuItem value="ear">Ear training</MenuItem>
               </TextField>
-              <TextField label="Expected notes (one per beat)" value={exerciseNotes} onChange={(e) => setExerciseNotes(e.target.value)} helperText="Comma-separated note names, e.g. E2, A2, D3, G3." fullWidth />
+              <TextField label="Expected notes (one per beat)" value={exerciseNotes} onChange={(e) => setExerciseNotes(e.target.value)} helperText="Comma-separated sounding pitches in concert pitch, e.g. C4, D4, E4, G4." fullWidth />
               <TextField label="Target tempo (BPM)" type="number" value={exerciseTempo} onChange={(e) => setExerciseTempo(e.target.value)} inputProps={{ min: 40, max: 240 }} fullWidth />
               <TextField label="Due date (optional)" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
               <TextField label="Maximum grade" type="number" value={maxGrade} onChange={(e) => setMaxGrade(e.target.value)} inputProps={{ min: 1, max: 1000, step: 1 }} fullWidth />
