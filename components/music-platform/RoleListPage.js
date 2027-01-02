@@ -88,8 +88,8 @@ export default function RoleListPage({ mode }) {
                 <Card key={item.id} sx={{ border: '3px solid var(--brutal-ink, #111)', bgcolor: 'white' }}>
                   <CardContent>
                     <Stack spacing={1}>
-                      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-                        <Typography variant="h6" sx={{ fontWeight: 900 }}>{name}</Typography>
+                      <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between" spacing={1} sx={{ minWidth: 0 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 900, overflowWrap: 'anywhere', minWidth: 0 }}>{name}</Typography>
                         <Chip label={status} size="small" />
                       </Stack>
                       <Typography variant="body2">
