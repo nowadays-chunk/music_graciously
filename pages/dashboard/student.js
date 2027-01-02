@@ -15,6 +15,7 @@ import AIGuitarTutor from '../../components/music-platform/AIGuitarTutor';
 import GuitarAudioAnalysis from '../../components/music-platform/GuitarAudioAnalysis';
 import PracticeRecordingReview from '../../components/music-platform/PracticeRecordingReview';
 import StudentClassroomDiscovery from '../../components/music-platform/StudentClassroomDiscovery';
+import TransactionalLessonCalendar from '../../components/music-platform/TransactionalLessonCalendar';
 import LessonCalendar from '../../components/music-platform/LessonCalendar';
 import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
@@ -65,7 +66,7 @@ export default function StudentDashboardPage() {
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
             <DashboardNotifications userId={user.id} role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
             <StudentClassroomDiscovery userId={user.id} enrolledClassrooms={dashboard.classrooms} onJoined={() => loadDashboard(user.id)} />
-            <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />
+            {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' ? <TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} /> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />}
             <PrivateMessageInbox key={user.id} role="student" userId={user.id} />
             <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <InstrumentLearningStudio role="student" userId={user.id} />

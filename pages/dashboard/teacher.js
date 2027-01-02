@@ -13,6 +13,7 @@ import AdaptiveLearningCoach from '../../components/music-platform/AdaptiveLearn
 import LearningProgressPanel from '../../components/music-platform/LearningProgressPanel';
 import AIGuitarTutor from '../../components/music-platform/AIGuitarTutor';
 import TeacherLessonPlanner from '../../components/music-platform/TeacherLessonPlanner';
+import TransactionalLessonCalendar from '../../components/music-platform/TransactionalLessonCalendar';
 import LessonCalendar from '../../components/music-platform/LessonCalendar';
 import { fetchTeacherDashboard } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
@@ -65,7 +66,7 @@ export default function TeacherDashboardPage() {
             <InstrumentLearningStudio role="teacher" userId={user.id} />
             <GuitarTheoryTrainer />
             <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />
-            <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />
+            {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' ? <TransactionalLessonCalendar key={user.id} role="teacher" userId={user.id} classrooms={dashboard.classrooms} /> : <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />}
             <PrivateMessageInbox key={user.id} role="teacher" userId={user.id} />
             <ClassroomMessageCenter role="teacher" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <LearningProgressPanel role="teacher" progress={dashboard.learningProgress} />
