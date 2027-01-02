@@ -73,3 +73,17 @@ reliable on isolated monophonic notes. Piano chord stacks, ensemble recordings, 
 polyphonic passages are not automatically graded; piano exercises should be recorded
 one note at a time for this assessment version. Trumpet and saxophone targets should be
 entered as sounding (concert) pitches rather than written transposed notes.
+
+## Guided instrument fingering practice
+
+The shared instrument studio includes a step-by-step fingering coach for all eight
+supported instruments. It labels each exercise note with its octave, tracks completed
+steps, provides instrument-specific technique reminders, and links to the existing
+instrument visualizer's fingering display for keyboard, fretboard, fingerboard, valve,
+and saxophone-key views.
+
+The walkthrough uses the exercise's semitone intervals to calculate octave labels,
+including descending arpeggio notes. Saxophone defaults to D major when entering the
+fingering workflow from the default C root because the current saxophone fingering
+visualizer's mapped note set begins at D4. Wind-instrument exercise note names remain
+in concert pitch; the UI reminds learners to account for written transposition.
