@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Head from 'next/head';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
+import LearningSubscription from '../../components/music-platform/LearningSubscription';
 import NotificationPreferences from '../../components/music-platform/NotificationPreferences';
 import DashboardNotifications from '../../components/music-platform/DashboardNotifications';
 import PrivateMessageInbox from '../../components/music-platform/PrivateMessageInbox';
@@ -67,6 +68,7 @@ export default function StudentDashboardPage() {
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4}>
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
+            {process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />}
             {readiness.features.notification_preferences && <NotificationPreferences key={user.id} userId={user.id} />}
             {readiness.checked && !readiness.features.private_messages && <Alert severity="info">Some new learning services are temporarily unavailable. Your existing classroom tools remain accessible.</Alert>}
             <DashboardNotifications userId={user.id} role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
