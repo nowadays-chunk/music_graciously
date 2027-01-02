@@ -2,7 +2,7 @@ import React from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import {RoleListSection} from '../../components/music-platform/RoleListPage';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import LearningSubscription from '../../components/music-platform/LearningSubscription';
@@ -29,6 +29,8 @@ import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 export default function StudentDashboardPage() {
   const router = useRouter();
   const sections = [["overview","Overview"],["classrooms","Classrooms"],["assignments","Assignments"],["tasks","Tasks"],["practice","Practice"],["calendar","Lessons"],["messages","Messages"],["progress","Progress"],["tools","Music tools"],["settings","Settings"]];
+  const resources=[["log","Practice journal"],["instrument-studio","Instrument studio"],["theory-trainer","Theory"],["audio-analysis","Performance analysis"],["practice-recording","Recording"],["tutor","AI tutor"],["ear-training","Ear training"]];
+  const resource=resources.some(([id])=>id===router.query.resource)?router.query.resource:"instrument-studio";
   const section = sections.some(([id]) => id === router.query.section) ? router.query.section : 'overview';
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('student');
   const readiness = useLearningReadiness(user?.id);
@@ -47,7 +49,7 @@ export default function StudentDashboardPage() {
             <Box component="nav" aria-label="Dashboard sections" sx={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:1,width:'100%'}}>{sections.map(([id,label])=><Button key={id} component={Link} href={'/dashboard/student?section='+id} variant={section===id?'contained':'outlined'} aria-current={section===id?'page':undefined} sx={{minHeight:44,flex:{xs:'1 1 125px',sm:'0 0 auto'}}}>{label}</Button>)}</Box>
             {!membershipReady && !dashboardLoading && <Alert severity="error" action={<Button onClick={loadDashboard}>Retry</Button>}>Saved classrooms could not be verified. Do not recreate them; retry the connection.</Alert>}
             {['assignments','tasks'].includes(section) && <RoleListSection key={user.id+':'+section} mode={section} user={user} dashboard={dashboard} loading={dashboardLoading} onRefresh={()=>loadDashboard(user.id)} />}
-            {(section==='overview'||section==='classrooms') && membershipReady && <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
+            {(section==='overview'||section==='classrooms') && membershipReady && <DashboardGrid showClassrooms={section==='classrooms'} role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
             {section === 'settings' && (process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />)}
             {section === 'settings' && (readiness.features.notification_preferences && <NotificationPreferences key={user.id} userId={user.id} />)}
             {readiness.checked && !readiness.features.private_messages && <Alert severity="info">Some new learning services are temporarily unavailable. Your existing classroom tools remain accessible.</Alert>}
@@ -56,14 +58,15 @@ export default function StudentDashboardPage() {
             {section === 'calendar' && (process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <><TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} paidLessonsEnabled={process.env.NEXT_PUBLIC_LEARNING_PAID_LESSONS === 'true' && Boolean(readiness.features.paid_lessons)} /><LessonCalendar readOnly role="student" userId={user.id} classrooms={dashboard.classrooms} /></> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />)}
             {section === 'messages' && (readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="student" userId={user.id} />)}
             {section === 'messages' && <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />}
-{['practice','tools'].includes(section) && <DashboardWorkspace section={section} role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />}
-            {section === 'practice' && <Box id="instrument-studio" sx={{minWidth:0,scrollMarginTop:24}}><InstrumentLearningStudio role="student" userId={user.id} /></Box>}
-            {section === 'practice' && <Box id="theory-trainer" sx={{minWidth:0,scrollMarginTop:24}}><GuitarTheoryTrainer /></Box>}
-            {section === 'practice' && <Box id="audio-analysis" sx={{minWidth:0,scrollMarginTop:24}}><GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} /></Box>}
+{(section==='tools'||(section==='practice'&&resource==='log')) && <DashboardWorkspace section={section} role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />}
+            {section==='practice'&&<Stack spacing={2}><Typography variant="h5" fontWeight={900}>Learning library</Typography><Box sx={{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',sm:'repeat(3,minmax(0,1fr))'},gap:1}}>{resources.map(([id,label])=><Button key={id} component={Link} href={id==='ear-training'?'/ear-training':'/dashboard/student?section=practice&resource='+id} variant={resource===id?'contained':'outlined'} sx={{minHeight:52,whiteSpace:'normal'}}>{label}</Button>)}</Box></Stack>}
+            {section === 'practice' && resource==='instrument-studio' && <Box id="instrument-studio" sx={{minWidth:0,scrollMarginTop:24}}><InstrumentLearningStudio role="student" userId={user.id} /></Box>}
+            {section === 'practice' && resource==='theory-trainer' && <Box id="theory-trainer" sx={{minWidth:0,scrollMarginTop:24}}><GuitarTheoryTrainer /></Box>}
+            {section === 'practice' && resource==='audio-analysis' && <Box id="audio-analysis" sx={{minWidth:0,scrollMarginTop:24}}><GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} /></Box>}
             {section === 'progress' && <LearningProgressPanel role="student" progress={dashboard.learningProgress} />}
             {section === 'progress' && <AdaptiveLearningCoach role="student" dashboard={dashboard} />}
-            {section === 'practice' && <AIGuitarTutor role="student" />}
-            {section === 'practice' && <Box id="practice-recording" sx={{minWidth:0,scrollMarginTop:24}}><PracticeRecordingReview userId={user.id} /></Box>}
+            {section === 'practice' && resource==='tutor' && <AIGuitarTutor role="student" />}
+            {section === 'practice' && resource==='practice-recording' && <Box id="practice-recording" sx={{minWidth:0,scrollMarginTop:24}}><PracticeRecordingReview userId={user.id} /></Box>}
 
           </Stack>}
         </Stack>
