@@ -55,7 +55,7 @@ export default function GuitarTheoryTrainer() {
               <Stack direction="row" flexWrap="wrap" gap={1} mt={2}>{chordNotes.map((n, i) => <Chip key={n + i} label={n} color={i === 0 ? 'warning' : 'default'} sx={{ fontWeight: 900 }} />)}</Stack>
               <Typography mt={1.5} fontWeight={800}>Formula: {chord.formula}</Typography>
             </Box>
-            <Typography variant="body2" color="text.secondary">Practice: play each chord tone separately, then strum the full chord. Move the shape to another root and listen for the same quality.</Typography>
+            <Typography variant="body2" color="text.secondary">Practice: play the chord tones together where your instrument supports it, or arpeggiate them one at a time on monophonic instruments. Move to another root and listen for the same quality.</Typography>
           </Panel>
         </Grid>
         <Grid item xs={12} md={6}>
