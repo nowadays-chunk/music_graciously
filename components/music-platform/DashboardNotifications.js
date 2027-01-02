@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Alert, Badge, Box, Button, Card, CardContent, Chip, Stack, Typography } from '@mui/material';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert, Badge, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -9,8 +9,7 @@ function toDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function buildNotifications({ role, assignments = [], submissions = [], messages = [] }) {
-  const now = Date.now();
+function buildNotifications({ role, assignments = [], submissions = [], messages = [], now = Date.now() }) {
   const items = [];
 
   if (role === 'student') {
@@ -21,9 +20,9 @@ function buildNotifications({ role, assignments = [], submissions = [], messages
       if (due && !completed) {
         const remaining = due.getTime() - now;
         if (remaining < 0) {
-          items.push({ id: `overdue-${assignment.id}`, priority: 0, severity: 'error', title: 'Assignment overdue', detail: `${assignment.title} was due ${due.toLocaleString()}.` });
+          items.push({ id: `overdue-${assignment.id}-${due.getTime()}`, priority: 0, severity: 'error', title: 'Assignment overdue', detail: `${assignment.title} was due ${due.toLocaleString()}.` });
         } else if (remaining <= 7 * DAY_MS) {
-          items.push({ id: `due-${assignment.id}`, priority: remaining <= DAY_MS ? 1 : 2, severity: 'warning', title: remaining <= DAY_MS ? 'Assignment due soon' : 'Upcoming assignment', detail: `${assignment.title} is due ${due.toLocaleString()}.` });
+          items.push({ id: `due-${assignment.id}-${due.getTime()}-${remaining <= DAY_MS ? 'urgent' : 'upcoming'}`, priority: remaining <= DAY_MS ? 1 : 2, severity: 'warning', title: remaining <= DAY_MS ? 'Assignment due soon' : 'Upcoming assignment', detail: `${assignment.title} is due ${due.toLocaleString()}.` });
         }
       }
       if (assignment.teacher_feedback) {
@@ -49,14 +48,39 @@ function buildNotifications({ role, assignments = [], submissions = [], messages
   return items.sort((a, b) => a.priority - b.priority || (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 12);
 }
 
-export default function DashboardNotifications({ role, dashboard, onRefresh }) {
-  const [dismissed, setDismissed] = useState([]);
+export default function DashboardNotifications({ role, userId, dashboard, onRefresh }) {
+  const storageKey = userId ? 'music-reminders-v1:' + role + ':' + userId : '';
+  const [stored, setStored] = useState({ key: '', ids: [] });
+  const dismissed = stored.key === storageKey ? stored.ids : [];
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    let ids = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (Array.isArray(parsed)) ids = parsed.filter((id) => typeof id === 'string').slice(-500);
+    } catch {}
+    setStored({ key: storageKey, ids });
+  }, [storageKey]);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  function dismiss(id) {
+    const ids = [...new Set([...dismissed, id])].slice(-500);
+    setStored({ key: storageKey, ids });
+    try { if (storageKey) localStorage.setItem(storageKey, JSON.stringify(ids)); } catch {}
+  }
+  function restore() {
+    setStored({ key: storageKey, ids: [] });
+    try { if (storageKey) localStorage.removeItem(storageKey); } catch {}
+  }
   const notifications = useMemo(() => buildNotifications({
     role,
+    now: now || Date.now(),
     assignments: dashboard?.assignments || [],
     submissions: dashboard?.submissions || [],
     messages: dashboard?.messages || [],
-  }), [role, dashboard]);
+  }), [role, dashboard, now]);
   const visible = notifications.filter((item) => !dismissed.includes(item.id));
 
   return (
@@ -77,14 +101,14 @@ export default function DashboardNotifications({ role, dashboard, onRefresh }) {
           </Typography>
           {visible.length === 0 && <Alert severity="success">You are all caught up. New reminders will appear when dashboard data is refreshed.</Alert>}
           {visible.map((item) => (
-            <Alert key={item.id} severity={item.severity} action={<Button color="inherit" size="small" onClick={() => setDismissed((current) => [...current, item.id])}>Dismiss</Button>}>
+            <Alert key={item.id} severity={item.severity} action={<Button color="inherit" size="small" onClick={() => dismiss(item.id)}>Dismiss</Button>}>
               <Box sx={{ minWidth: 0 }}>
                 <Typography fontWeight={850}>{item.title}</Typography>
                 <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{item.detail}</Typography>
               </Box>
             </Alert>
           ))}
-          {dismissed.length > 0 && <Chip size="small" label="Dismissals last until this page is refreshed" variant="outlined" sx={{ alignSelf: 'flex-start' }} />}
+          {dismissed.length > 0 && <Button size="small" onClick={restore} sx={{ alignSelf: 'flex-start' }}>Restore dismissed reminders</Button>}
         </Stack>
       </CardContent>
     </Card>
