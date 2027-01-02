@@ -52,7 +52,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
     return slots.map((slot) => {
       const meta = readMeta(slot);
       const slotRequests = requests.filter((request) => request.thread_id === slot.thread_id);
-      const getDecision = (request) => decisions.find((decision) => readMeta(decision).request_message_id === request.id);
+      const getDecision = (request) => decisions.filter((decision) => decision.thread_id === slot.thread_id && String(readMeta(decision).request_message_id) === String(request.id)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
       return {
         ...slot,
         starts_at: meta.starts_at,
@@ -69,6 +69,16 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
     const start = new Date(startsAt);
     if (Number.isNaN(start.getTime()) || start.getTime() <= Date.now()) {
       setError('Choose a future date and time.');
+      return;
+    }
+    const minutes = Number(duration);
+    if (!Number.isInteger(minutes) || minutes < 15 || minutes > 180) {
+      setError('Choose a duration between 15 and 180 minutes.');
+      return;
+    }
+    const end = start.getTime() + minutes * 60000;
+    if (events.some((slot) => start.getTime() < new Date(slot.starts_at).getTime() + slot.duration_minutes * 60000 && end > new Date(slot.starts_at).getTime())) {
+      setError('This time overlaps an existing lesson slot.');
       return;
     }
     setSaving(true); setError(''); setNotice('');
@@ -145,18 +155,18 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
               <TextField select label="Classroom" value={selectedClassroom} onChange={(event) => setSelectedClassroom(event.target.value)} required fullWidth>
                 {classrooms.filter((item) => item.status === 'active').map((item) => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
               </TextField>
+              <Typography variant="caption">Times are entered and displayed in your device’s local time zone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).</Typography>
               <TextField label="Start date and time" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} InputLabelProps={{ shrink: true }} required fullWidth />
               <TextField label="Duration (minutes)" type="number" value={duration} onChange={(event) => setDuration(event.target.value)} inputProps={{ min: 15, max: 180, step: 15 }} fullWidth />
-              <Button type="submit" variant="contained" disabled={saving || !selectedClassroom || !startsAt || Number(duration) < 15 || Number(duration) > 180}>Publish lesson time</Button>
+              <Button type="submit" variant="contained" disabled={saving || loading || !selectedClassroom || !startsAt || Number(duration) < 15 || Number(duration) > 180}>Publish lesson time</Button>
             </Stack>
           )}
           {loading && <Typography color="text.secondary">Loading lesson calendar…</Typography>}
           {!loading && events.length === 0 && <Alert severity="info">{isTeacher ? 'No lesson times published yet. Add your first available time above.' : 'No lesson times are available in your classrooms yet.'}</Alert>}
           {events.map((slot) => {
-            const meta = readMeta(slot);
-            const myRequest = slot.requests.find((request) => readMeta(request).student_id === userId);
+            const expired = new Date(slot.starts_at).getTime() <= Date.now();
+            const myRequest = slot.requests.find((request) => String(readMeta(request).student_id) === String(userId));
             const confirmed = slot.requests.find((request) => readMeta(request.decision).status === 'confirmed');
-            const pendingRequests = slot.requests.filter((request) => !request.decision);
             return (
               <Stack key={slot.id} spacing={1.2} sx={{ p: 2, border: '1px solid #ddd', borderRadius: 2, minWidth: 0 }}>
                 <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}>
@@ -164,7 +174,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
                     <Typography fontWeight={950}>{formatDate(slot.starts_at)}</Typography>
                     <Typography variant="body2" color="text.secondary">{slot.classroom_name} · {slot.duration_minutes} minutes</Typography>
                   </div>
-                  <Chip size="small" color={confirmed ? 'success' : 'default'} label={confirmed ? 'Booked' : 'Available'} />
+                  <Chip size="small" color={confirmed ? 'success' : 'default'} label={confirmed ? 'Booked' : expired ? 'Past' : 'Available'} />
                 </Stack>
                 {isTeacher ? (
                   <Stack spacing={1}>
@@ -177,7 +187,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
                           <Typography variant="body2">Student {String(readMeta(request).student_id || '').slice(0, 8)} · {decision.status || 'Awaiting response'}</Typography>
                           {!decision.status && (
                             <Stack direction="row" spacing={1}>
-                              <Button size="small" variant="contained" disabled={saving || Boolean(confirmed)} onClick={() => decideRequest(slot, request, 'confirmed')}>Confirm</Button>
+                              <Button size="small" variant="contained" disabled={saving || loading || expired || Boolean(confirmed)} onClick={() => decideRequest(slot, request, 'confirmed')}>Confirm</Button>
                               <Button size="small" variant="outlined" disabled={saving} onClick={() => decideRequest(slot, request, 'declined')}>Decline</Button>
                             </Stack>
                           )}
@@ -189,7 +199,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
                 ) : (
                   <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between" spacing={1}>
                     <Typography variant="body2">{myRequest ? (readMeta(myRequest.decision).status === 'confirmed' ? 'Your lesson is confirmed.' : readMeta(myRequest.decision).status === 'declined' ? 'Your request was declined.' : 'Your request is awaiting teacher confirmation.') : 'Request this lesson time from your teacher.'}</Typography>
-                    {!myRequest && !confirmed && new Date(slot.starts_at).getTime() > Date.now() && <Button variant="contained" disabled={saving} onClick={() => requestSlot(slot)}>Request this lesson</Button>}
+                    {!myRequest && !confirmed && new Date(slot.starts_at).getTime() > Date.now() && <Button variant="contained" disabled={saving || loading} onClick={() => requestSlot(slot)}>Request this lesson</Button>}
                   </Stack>
                 )}
               </Stack>
