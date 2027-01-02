@@ -41,6 +41,14 @@ export default function TeacherDashboardPage() {
     if (user?.id) loadDashboard(user.id);
   }, [loadDashboard, user?.id]);
 
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') loadDashboard(user.id);
+    }, 120000);
+    return () => clearInterval(timer);
+  }, [loadDashboard, user?.id]);
+
   return (
     <>
       <Head><title>Teacher Dashboard | Music Graciously</title></Head>
@@ -52,7 +60,7 @@ export default function TeacherDashboardPage() {
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4}>
             <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
-            <DashboardNotifications role="teacher" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
+            <DashboardNotifications userId={user.id} role="teacher" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
             <InstrumentLearningStudio role="teacher" userId={user.id} />
             <GuitarTheoryTrainer />
             <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />

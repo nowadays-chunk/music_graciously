@@ -43,6 +43,14 @@ export default function StudentDashboardPage() {
     if (user?.id) loadDashboard(user.id);
   }, [loadDashboard, user?.id]);
 
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') loadDashboard(user.id);
+    }, 120000);
+    return () => clearInterval(timer);
+  }, [loadDashboard, user?.id]);
+
   return (
     <>
       <Head><title>Student Dashboard | Music Graciously</title></Head>
@@ -54,7 +62,7 @@ export default function StudentDashboardPage() {
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4}>
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
-            <DashboardNotifications role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
+            <DashboardNotifications userId={user.id} role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
             <StudentClassroomDiscovery userId={user.id} enrolledClassrooms={dashboard.classrooms} onJoined={() => loadDashboard(user.id)} />
             <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />
             <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
