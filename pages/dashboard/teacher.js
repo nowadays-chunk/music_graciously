@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
@@ -17,7 +17,7 @@ import LearningProgressPanel from '../../components/music-platform/LearningProgr
 import TeacherLessonPlanner from '../../components/music-platform/TeacherLessonPlanner';
 import TransactionalLessonCalendar from '../../components/music-platform/TransactionalLessonCalendar';
 import LessonCalendar from '../../components/music-platform/LessonCalendar';
-import { fetchTeacherDashboard } from '../../lib/musicGraciouslyApi';
+import { fetchTeacherDashboard, fetchTeacherClassrooms } from '../../lib/musicGraciouslyApi';
 import useLearningReadiness from '../../lib/useLearningReadiness';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
@@ -33,16 +33,32 @@ export default function TeacherDashboardPage() {
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [dashboardError, setDashboardError] = useState('');
 
+  const requestId = useRef(0);
+  const onClassroomSaved = useCallback((classroom) => {
+    setDashboard(old => {
+      const classrooms = [classroom,...old.classrooms.filter(c=>String(c.id)!==String(classroom.id))];
+      return {...old,classrooms,counts:{...old.counts,teacher_classrooms:classrooms.length}};
+    });
+  },[]);
   const loadDashboard = useCallback(async (id) => {
+    const request = ++requestId.current;
     setDashboardLoading(true);
     setDashboardError('');
     try {
-      const data = await fetchTeacherDashboard(id);
-      setDashboard({ ...EMPTY_DASHBOARD, ...data, counts: data?.counts || {}, analytics: data?.analytics || {}, classrooms: data?.classrooms || [] });
+      const [full, owned] = await Promise.allSettled([fetchTeacherDashboard(id),fetchTeacherClassrooms(id)]);
+      if (request!==requestId.current) return;
+      if(full.status==='rejected' && owned.status==='rejected') throw full.reason;
+      setDashboard(old=>{
+        const data=full.status==='fulfilled'?full.value:old;
+        const classrooms=owned.status==='fulfilled'?owned.value:(data.classrooms||[]);
+        return {...EMPTY_DASHBOARD,...data,counts:{...(data.counts||{}),teacher_classrooms:classrooms.length},analytics:data.analytics||{},classrooms};
+      });
+      if(full.status==='rejected') setDashboardError('Classrooms loaded. Other dashboard data is temporarily unavailable.');
     } catch (err) {
+      if (request!==requestId.current) return;
       setDashboardError(err?.response?.data?.detail || err.message || 'Dashboard data is temporarily unavailable. You can still use the workspace.');
     } finally {
-      setDashboardLoading(false);
+      if(request===requestId.current) setDashboardLoading(false);
     }
   }, []);
 
@@ -71,7 +87,7 @@ export default function TeacherDashboardPage() {
             <Box component="nav" aria-label="Dashboard sections" sx={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:1,width:'100%'}}>{sections.map(([id,label])=><Button key={id} component={Link} href={'/dashboard/teacher?section='+id} variant={section===id?'contained':'outlined'} aria-current={section===id?'page':undefined} sx={{minHeight:44,flex:{xs:'1 1 125px',sm:'0 0 auto'}}}>{label}</Button>)}</Box>
             {['assignments','tasks'].includes(section) && <RoleListSection key={user.id+':'+section} mode={section} user={user} dashboard={dashboard} loading={dashboardLoading} onRefresh={()=>loadDashboard(user.id)} />}
             {(section==='overview'||section==='classrooms') && <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
-{['classrooms','tools'].includes(section) && <DashboardWorkspace section={section} role="teacher" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />}
+{['classrooms','tools'].includes(section) && <DashboardWorkspace section={section} role="teacher" dashboard={dashboard} userId={user.id} onClassroomSaved={onClassroomSaved} onRefresh={() => loadDashboard(user.id)} />}
             {section === 'settings' && (process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />)}
             {section === 'settings' && (process.env.NEXT_PUBLIC_TEACHER_CONNECT === 'true' && readiness.features.teacher_connect && <TeacherConnectOnboarding key={user.id} userId={user.id} />)}
             {section === 'settings' && (readiness.features.notification_preferences && <NotificationPreferences key={user.id} userId={user.id} />)}
