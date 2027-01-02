@@ -4,7 +4,7 @@ import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
 import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
-import GuitarLearningStudio from '../../components/music-platform/GuitarLearningStudio';
+import InstrumentLearningStudio from '../../components/music-platform/InstrumentLearningStudio';
 import GuitarTheoryTrainer from '../../components/music-platform/GuitarTheoryTrainer';
 import AdaptiveLearningCoach from '../../components/music-platform/AdaptiveLearningCoach';
 import TeacherLessonPlanner from '../../components/music-platform/TeacherLessonPlanner';
@@ -47,7 +47,7 @@ export default function TeacherDashboardPage() {
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4}>
             <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
-            <GuitarLearningStudio role="teacher" userId={user.id} />
+            <InstrumentLearningStudio role="teacher" userId={user.id} />
             <GuitarTheoryTrainer />
             <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />
             <AdaptiveLearningCoach role="teacher" dashboard={dashboard} />
