@@ -4,9 +4,9 @@ import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 export function StatCard({ label, value, helper }) {
   return (
     <Card sx={{ border: { xs: '3px solid var(--brutal-ink, #111)', sm: '4px solid var(--brutal-ink, #111)' }, boxShadow: { xs: '4px 4px 0 var(--brutal-ink, #111)', sm: '8px 8px 0 var(--brutal-ink, #111)' }, bgcolor: 'white', height: '100%', minWidth: 0 }}>
-      <CardContent sx={{ p: { xs: 2, sm: 2.5 }, '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
+      <CardContent sx={{ p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
         <Typography variant="overline" sx={{ fontWeight: 950, color: 'var(--brutal-ink, #111)' }}>{label}</Typography>
-        <Typography variant="h3" sx={{ fontSize: { xs: '2rem', sm: '2.6rem' }, fontWeight: 950, lineHeight: 1, my: 1, overflowWrap: 'anywhere' }}>{value ?? 0}</Typography>
+        <Typography variant="h3" sx={{ fontSize: { xs: '1.6rem', sm: '2rem' }, fontWeight: 950, lineHeight: 1, my: 1, overflowWrap: 'anywhere' }}>{value ?? 0}</Typography>
         {helper && <Typography sx={{ fontWeight: 800, color: 'text.secondary' }}>{helper}</Typography>}
       </CardContent>
     </Card>
@@ -46,8 +46,8 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
     ];
 
   return (
-    <Stack spacing={4} sx={{ width: '100%', minWidth: 0 }}>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))" }, gap: {xs:2,sm:3}, minWidth: 0 }}>
+    <Stack spacing={2} sx={{ width: '100%', minWidth: 0 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))" }, gap: {xs:1.5,sm:2}, minWidth: 0 }}>
         {stats.map((stat) => (
           <Box key={stat.label} sx={{ minWidth: 0 }}>
             <StatCard label={stat.label} value={stat.value} helper={stat.helper} />
