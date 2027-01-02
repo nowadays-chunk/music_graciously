@@ -1,11 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { createAssignment, musicApi } from '../../lib/musicGraciouslyApi';
+import { createAssignment, musicApi, releaseClassroom } from '../../lib/musicGraciouslyApi';
 import { LEARNING_INSTRUMENTS } from './InstrumentLearningStudio';
 
-export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRefresh }) {
-  const available = useMemo(() => classrooms.filter((item) => item.status === 'active'), [classrooms]);
+export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRefresh, initialWorkType = 'exercise' }) {
+  const available = useMemo(() => classrooms.filter((item) => ['active','draft','unpublished'].includes(item.status)), [classrooms]);
   const [classroomId, setClassroomId] = useState('');
+  const selectedClassroom = available.find(item => String(item.id) === String(classroomId));
+  const [releasedId,setReleasedId] = useState('');
+  const ready = selectedClassroom?.status === 'active' || (selectedClassroom && releasedId === String(selectedClassroom.id));
+  useEffect(() => {
+    if (!available.some(item=>String(item.id)===String(classroomId))) setClassroomId(String(available[0]?.id || ''));
+  },[available,classroomId]);
   const [students, setStudents] = useState([]);
   const [targetStudent, setTargetStudent] = useState('');
   const [rosterReady, setRosterReady] = useState(false);
@@ -16,7 +22,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
     return () => { active = false; };
   }, [classroomId]);
   const [structured,setStructured] = useState(false);
-  const [workType,setWorkType] = useState('exercise');
+  const [workType,setWorkType] = useState(initialWorkType);
   const [difficulty,setDifficulty] = useState('intermediate');
   const [minutes,setMinutes] = useState(15);
   const [questions,setQuestions] = useState([{prompt:'',options:['',''],answer:0}]);
@@ -40,7 +46,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
 
   async function submit(event) {
     event.preventDefault();
-    if (!teacherId || !classroomId || !title.trim()) return;
+    if (!teacherId || !classroomId || !title.trim() || !ready) return;
     const notes = exerciseNotes.split(',').map((note) => note.trim()).filter(Boolean);
     if ((!structured || workType === 'exercise') && (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\d$/i.test(note)))) {
       setFeedback({ type: 'error', text: 'Enter 1–64 valid note names, such as E2, F#3 or C4.' });
@@ -93,12 +99,13 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
           </div>
           {feedback && <Alert severity={feedback.type} onClose={() => setFeedback(null)}>{feedback.text}</Alert>}
           {available.length === 0 ? (
-            <Alert severity="info">Create and activate a classroom before publishing lesson assignments.</Alert>
+            <Alert severity="info">No saved classrooms available. Create one in the Classrooms tab, then refresh.</Alert>
           ) : (
             <>
               <TextField select required label="Classroom" value={classroomId} onChange={(e) => setClassroomId(e.target.value)} fullWidth>
-                {available.map((item) => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
+                {available.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}{item.status !== 'active' ? ' (unpublished)' : ''}</MenuItem>)}
               </TextField>
+              {selectedClassroom && !ready && <Alert severity="info" action={<Button disabled={saving} onClick={async()=>{setSaving(true);try{const result=await releaseClassroom(classroomId);if(result.classroom?.status!=='active')throw new Error('Classroom not released');setReleasedId(String(classroomId));await onRefresh?.();}catch(e){setFeedback({type:'error',text:e?.response?.data?.detail||e.message});}finally{setSaving(false);}}}>Publish classroom</Button>}>This classroom is saved but not yet published. Publish it to assign student work.</Alert>}
               {rosterReady && <TextField select label="Assign to" value={targetStudent} onChange={e => setTargetStudent(e.target.value)} fullWidth>
                 <MenuItem value="">Entire classroom</MenuItem>
                 {students.map(student => <MenuItem key={student.id} value={student.id}>{student.full_name || 'Student'}</MenuItem>)}
@@ -145,7 +152,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
               </>}
               <TextField label="Due date (optional)" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
               <TextField label="Maximum grade" type="number" value={maxGrade} onChange={(e) => setMaxGrade(e.target.value)} inputProps={{ min: 1, max: 1000, step: 1 }} fullWidth />
-              <Button type="submit" variant="contained" disabled={saving || !teacherId || !classroomId || !title.trim() || Number(maxGrade) <= 0} sx={{ minHeight: 48, fontWeight: 900, bgcolor: '#242424' }}>{saving ? 'Publishing…' : 'Publish assignment'}</Button>
+              <Button type="submit" variant="contained" disabled={saving || !ready || !teacherId || !classroomId || !title.trim() || Number(maxGrade) <= 0} sx={{ minHeight: 48, fontWeight: 900, bgcolor: '#242424' }}>{saving ? 'Publishing…' : 'Publish assignment'}</Button>
             </>
           )}
         </Stack>
