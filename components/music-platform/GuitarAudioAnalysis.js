@@ -1,13 +1,25 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import { analyzeGuitarAudio, assessGuitarExercise } from '../../lib/musicGraciouslyApi';
+import { analyzeGuitarAudio, assessGuitarExercise, createPracticeSession, submitAssignment } from '../../lib/musicGraciouslyApi';
 
-export default function GuitarAudioAnalysis() {
+function readExerciseTarget(assignment) {
+  const match = String(assignment?.description || '').match(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):([^>]+)-->/);
+  if (!match) return null;
+  try {
+    const target = JSON.parse(decodeURIComponent(match[1]));
+    return Array.isArray(target.notes) && target.notes.length ? target : null;
+  } catch { return null; }
+}
+
+export default function GuitarAudioAnalysis({ assignments = [], userId, onRefresh }) {
   const [file, setFile] = useState(null);
   const [analysis, setAnalysis] = useState(null);
   const [assessment, setAssessment] = useState(null);
   const [exerciseNotes, setExerciseNotes] = useState('E2, A2, D3, G3');
   const [targetTempo, setTargetTempo] = useState(90);
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submissionNotice, setSubmissionNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -37,6 +49,39 @@ export default function GuitarAudioAnalysis() {
     } catch (requestError) {
       setError(requestError?.response?.data?.detail || requestError.message || 'Exercise assessment failed.');
     } finally { setLoading(false); }
+  }
+
+  function chooseAssignment(assignmentId) {
+    setSelectedAssignmentId(assignmentId);
+    setAssessment(null);
+    setSubmissionNotice('');
+    const assignment = assignments.find((item) => String(item.id) === String(assignmentId));
+    const target = readExerciseTarget(assignment);
+    if (target) {
+      setExerciseNotes(target.notes.join(', '));
+      setTargetTempo(target.tempo_bpm || 90);
+    }
+  }
+
+  async function submitAttempt() {
+    if (!selectedAssignmentId || !userId || !assessment || submitting) return;
+    setSubmitting(true); setError(''); setSubmissionNotice('');
+    try {
+      const duration = Math.max(0, Math.round(Number(analysis?.duration_seconds || 0)));
+      await createPracticeSession({
+        student_id: userId, assignment_id: selectedAssignmentId, duration_seconds: duration,
+        tempo_bpm: Number(targetTempo), focus: 'Instrument exercise assessment',
+        notes: 'Submitted instrument exercise attempt for teacher review.',
+        metrics: { source: 'instrument-exercise-assessment', instrument: 'guitar', assessment_mode: 'automated_signal_estimate',
+          expected_notes: exerciseNotes.split(',').map((note) => note.trim()).filter(Boolean),
+          target_tempo_bpm: Number(targetTempo), exercise_assessment: assessment, audio_stored: false },
+      });
+      await submitAssignment(selectedAssignmentId, { student_id: userId, practice_seconds: duration });
+      setSubmissionNotice('Your exercise attempt and assessment have been submitted to your teacher.');
+      if (onRefresh) await onRefresh();
+    } catch (requestError) {
+      setError(requestError?.response?.data?.detail || requestError.message || 'Could not submit this attempt.');
+    } finally { setSubmitting(false); }
   }
 
   function selectFile(event) {
@@ -106,6 +151,7 @@ export default function GuitarAudioAnalysis() {
               {assessment.scoring_notes.map((item, index) => <Typography key={index} variant="caption" color="text.secondary">• {item}</Typography>)}
             </Stack>
           )}
+          {selectedAssignmentId && assessment && <Stack spacing={1}><Button variant="contained" disabled={submitting || !userId} onClick={submitAttempt}>{submitting ? 'Submitting…' : 'Submit attempt to teacher'}</Button>{submissionNotice && <Alert severity="success">{submissionNotice}</Alert>}</Stack>}
           {error && <Alert severity="warning">{error}</Alert>}
           {analysis && (
             <Stack spacing={2}>
