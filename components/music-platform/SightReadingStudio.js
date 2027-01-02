@@ -100,7 +100,6 @@ export default function SightReadingStudio() {
         trebleStave.setContext(context).draw();
         bassStave.setContext(context).draw();
         new StaveConnector(bassStave, trebleStave).setType(StaveConnector.type.BRACE).setContext(context).draw();
-        new StaveConnector(bassStave, trebleStave).setType(StaveConnector.type.SINGLE_LEFT).setContext(context).draw();
         const trebleVoice = new Voice({ num_beats: 4, beat_value: 4 });
         const bassVoice = new Voice({ num_beats: 4, beat_value: 4 });
         trebleVoice.setStrict(false);
