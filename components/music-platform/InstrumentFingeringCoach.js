@@ -15,19 +15,18 @@ const CUES = {
   'double-bass': 'Keep the left wrist neutral; practise slow shifts and use a consistent bow or pizzicato attack.',
 };
 
-export default function InstrumentFingeringCoach({ instrument, root, sequence = [], exerciseType = 'scale' }) {
+export default function InstrumentFingeringCoach({ instrument, root, sequence = [], intervals = [], exerciseType = 'scale' }) {
   const [step, setStep] = useState(0);
   const [completed, setCompleted] = useState([]);
   const notes = useMemo(() => {
-    let octave = START_OCTAVE[instrument] || 4;
-    let previous = NOTE_INDEX[root] ?? 0;
+    const startOctave = START_OCTAVE[instrument] || 4;
+    const startMidi = (startOctave + 1) * 12 + (NOTE_INDEX[root] ?? 0);
     return sequence.map((note, index) => {
-      const current = NOTE_INDEX[note] ?? 0;
-      if (index > 0 && current < previous) octave += 1;
-      previous = current;
+      const midi = startMidi + (Number.isFinite(intervals[index]) ? intervals[index] : 0);
+      const octave = Math.floor(midi / 12) - 1;
       return { note, octave, label: note + octave, degree: index + 1 };
     });
-  }, [instrument, root, sequence]);
+  }, [instrument, root, sequence, intervals]);
   if (!notes.length) return null;
   const current = notes[Math.min(step, notes.length - 1)];
   const rootSlug = root.replace('#', 'sharp');
