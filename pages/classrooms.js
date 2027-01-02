@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Head from 'next/head';
-import { Alert, Button, Card, CardContent, CircularProgress, Grid, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Grid, Stack, TextField, Typography } from '@mui/material';
 import PlatformShell from '../components/music-platform/PlatformShell';
 import { ClassroomCard } from '../components/music-platform/DashboardCards';
 import { createClassroom, fetchTeacherClassrooms } from '../lib/musicGraciouslyApi';
