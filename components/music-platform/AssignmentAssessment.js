@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Alert,Button,Chip,MenuItem,Stack,TextField,Typography} from '@mui/material';
+import {Alert,Button,Chip,Checkbox,FormControlLabel,MenuItem,Stack,TextField,Typography} from '@mui/material';
 import {musicApi} from '../../lib/musicGraciouslyApi';
 
 async function wavFromRecording(blob) {
@@ -28,11 +28,18 @@ async function wavFromRecording(blob) {
 
 export default function AssignmentAssessment({assignmentId,onAttempt}){
   const [spec,setSpec]=useState(null),[result,setResult]=useState(null),[answers,setAnswers]=useState({}),[error,setError]=useState(''),[busy,setBusy]=useState(false),[recording,setRecording]=useState(false),[file,setFile]=useState(null);
+  const [sharingAvailable,setSharingAvailable]=useState(false),[share,setShare]=useState(false),[recordings,setRecordings]=useState([]);
   const rec=useRef(null),stream=useRef(null),timer=useRef(null),mounted=useRef(false);
   const base='/api/learning/assignment-assessment/'+assignmentId;
   useEffect(()=>{
     mounted.current=true;
     let active=true;
+    musicApi.get('/api/learning/assignment-assessment/config').then(async ({data})=>{
+      if(!active||!data.recording_sharing)return;
+      setSharingAvailable(true);
+      const response=await musicApi.get(base+'/recordings');
+      if(active)setRecordings(response.data.recordings||[]);
+    }).catch(()=>{});
     musicApi.get(base).then(({data})=>{
       if(!active)return;
       setSpec(data.spec);
@@ -73,8 +80,9 @@ export default function AssignmentAssessment({assignmentId,onAttempt}){
     try{
       let response;
       if(spec.kind==='quiz')response=await musicApi.post(base+'/quiz',{answers:spec.questions.map((_,i)=>Number(answers[i]))});
-      else {const body=new FormData();body.append('file',file,'attempt.wav');response=await musicApi.post(base+'/performance',body,{timeout:60000});}
+      else {const body=new FormData();body.append('file',file,'attempt.wav');body.append('share_recording',String(sharingAvailable&&share));response=await musicApi.post(base+'/performance',body,{timeout:60000});}
       setResult(response.data.result);onAttempt?.();
+      if(response.data.audio_stored){setShare(false);try{const {data}=await musicApi.get(base+'/recordings');setRecordings(data.recordings||[]);}catch{}}
     }catch(e){setError(typeof e?.response?.data?.detail==='string'?e.response.data.detail:'Assessment failed. Please retry.');}
     finally{setBusy(false);}
   }
@@ -87,10 +95,12 @@ export default function AssignmentAssessment({assignmentId,onAttempt}){
     </TextField>)}
     {spec?.kind==='performance'&&<>
       <Typography>Target: {spec.notes.join(' · ')} · {spec.tempo_bpm} BPM</Typography>
-      <Typography variant="caption">Record isolated notes for up to 9 seconds. Audio is sent for analysis, not retained. Chords are not reliably assessed.</Typography>
+      <Typography variant="caption">Record isolated notes for up to 9 seconds. Audio is sent for analysis. Saving and sharing is optional. Chords are not reliably assessed.</Typography>
       <Button disabled={busy} variant="outlined" onClick={()=>recording?rec.current?.stop():record()}>{recording?'Stop recording':'Record microphone'}</Button>
       <Button component="label" disabled={busy||recording}>Upload WAV<input hidden type="file" accept=".wav,audio/wav" onChange={e=>{setFile(e.target.files?.[0]||null);e.target.value='';}}/></Button>
       {file&&<Typography variant="caption">Recording ready for assessment.</Typography>}
+      {sharingAvailable&&<FormControlLabel control={<Checkbox checked={share} onChange={e=>setShare(e.target.checked)} disabled={busy||recording}/>} label="Save this recording for my teacher (available for 30 days after upload)"/>}
+      {recordings.map(r=><Stack key={r.attempt_id} direction={{xs:'column',sm:'row'}} alignItems={{sm:'center'}} spacing={1}><Typography variant="body2">Shared recording · {new Date(r.created_at).toLocaleString()}</Typography><Button disabled={busy} onClick={async()=>{setBusy(true);try{await musicApi.delete(base+'/recordings/'+r.attempt_id);setRecordings(old=>old.filter(x=>x.attempt_id!==r.attempt_id));}catch{setError('Could not remove recording.');}finally{setBusy(false);}}}>Remove recording</Button></Stack>)}
     </>}
     {spec?.kind&&<Button variant="contained" disabled={busy||recording||(spec.kind==='quiz'?spec.questions.some((_,i)=>answers[i]==null):!file)} onClick={assess}>Check my work</Button>}
     {result&&<>
