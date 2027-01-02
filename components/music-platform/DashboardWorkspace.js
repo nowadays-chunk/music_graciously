@@ -36,8 +36,16 @@ function getExerciseAssessment(submission) {
   } catch { return null; }
 }
 
+function getExerciseInstrument(submission) {
+  try {
+    const metrics = typeof submission.practice_metrics === 'string' ? JSON.parse(submission.practice_metrics) : submission.practice_metrics;
+    const names = { guitar: 'Guitar', piano: 'Piano', violin: 'Violin', bass: 'Bass', trumpet: 'Trumpet', saxophone: 'Saxophone', ukulele: 'Ukulele', 'double-bass': 'Double Bass' };
+    return names[metrics?.instrument] || '';
+  } catch { return ''; }
+}
+
 function cleanAssignmentDescription(description) {
-  return String(description || '').replace(/\n?\n?<!--GUITAR_EXERCISE_V1:[^>]+-->/, '').trim();
+  return String(description || '').replace(/\n?\n?<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):[^>]+-->/, '').trim();
 }
 
 function messageForError(error) {
@@ -478,6 +486,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                     <Card variant="outlined" sx={{ bgcolor: "#fafafa" }}>
                       <CardContent sx={{ py: 1.5, "&:last-child": { pb: 1.5 } }}>
                         <Typography fontWeight={900} variant="subtitle2">Latest instrument exercise assessment</Typography>
+                        {getExerciseInstrument(submission) && <Chip size="small" label={getExerciseInstrument(submission)} sx={{ alignSelf: "flex-start", mb: 1 }} />
                         <Stack direction="row" flexWrap="wrap" gap={1} sx={{ my: 1 }}>
                           <Chip size="small" label={'Note match: ' + getExerciseAssessment(submission).pitch_accuracy_percent + '%'} />
                           <Chip size="small" label={'Matched: ' + getExerciseAssessment(submission).matched_note_count + '/' + getExerciseAssessment(submission).expected_note_count} />
