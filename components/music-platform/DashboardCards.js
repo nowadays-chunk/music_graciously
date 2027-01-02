@@ -57,7 +57,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
 
       <Box>
         <Typography variant="h4" sx={{ fontWeight: 950, mb: 2 }}>Classrooms</Typography>
-        <Grid container spacing={3}>
+        <Grid container spacing={3} sx={{ width: '100%', mx: 'auto' }}>
           {classrooms.length ? classrooms.map((classroom) => (
             <Grid item xs={12} md={4} key={classroom.id} sx={{ minWidth: 0 }}>
               <ClassroomCard classroom={classroom} />
