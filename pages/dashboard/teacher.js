@@ -10,6 +10,7 @@ import AdaptiveLearningCoach from '../../components/music-platform/AdaptiveLearn
 import LearningProgressPanel from '../../components/music-platform/LearningProgressPanel';
 import AIGuitarTutor from '../../components/music-platform/AIGuitarTutor';
 import TeacherLessonPlanner from '../../components/music-platform/TeacherLessonPlanner';
+import LessonCalendar from '../../components/music-platform/LessonCalendar';
 import { fetchTeacherDashboard } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
@@ -52,6 +53,7 @@ export default function TeacherDashboardPage() {
             <InstrumentLearningStudio role="teacher" userId={user.id} />
             <GuitarTheoryTrainer />
             <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />
+            <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />
             <LearningProgressPanel role="teacher" progress={dashboard.learningProgress} />
             <AdaptiveLearningCoach role="teacher" dashboard={dashboard} />
             <AIGuitarTutor role="teacher" />
