@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, CircularProgress, Grid, Stack, TextField, Typography } from '@mui/material';
-import { enrollInClassroom, fetchAvailableClassrooms } from '../../lib/musicGraciouslyApi';
+import { enrollInClassroom, fetchAvailableClassrooms, musicApi } from '../../lib/musicGraciouslyApi';
 
 export default function StudentClassroomDiscovery({ userId, enrolledClassrooms = [], onJoined }) {
+  const [checkoutEnabled, setCheckoutEnabled] = useState(false);
+  const [paymentNotice, setPaymentNotice] = useState('');
   const [query, setQuery] = useState('');
   const [classrooms, setClassrooms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,10 +32,30 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
 
   useEffect(() => { loadClassrooms(); }, [loadClassrooms]);
 
-  async function joinClassroom(classroomId) {
+  useEffect(() => {
+    let active = true;
+    setCheckoutEnabled(false);
+    if (userId) musicApi.get('/api/learning/classroom-payments/config').then(({data}) => { if (active) setCheckoutEnabled(data.enabled === true); }).catch(() => {});
+    return () => { active = false; };
+  }, [userId]);
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get('classroom_payment');
+    if (status === 'processing') setPaymentNotice('Your payment is being verified. Your classroom will appear after confirmation. Refresh your dashboard if needed.');
+    if (status === 'cancelled') setPaymentNotice('Checkout cancelled. You can try again.');
+  }, []);
+  async function joinClassroom(classroom) {
+    const classroomId = classroom.id;
     setJoiningId(String(classroomId));
     setError('');
     try {
+      if (Number(classroom.price_cents || 0) > 0) {
+        if (!checkoutEnabled) throw new Error('Paid enrollment is unavailable.');
+        const {data} = await musicApi.post('/api/learning/classroom-payments/' + classroomId + '/checkout');
+        const url = new URL(data.checkout_url);
+        if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') throw new Error('Unexpected checkout URL.');
+        window.location.assign(url.href);
+        return;
+      }
       await enrollInClassroom(classroomId, userId);
       setJoinedIds((current) => [...new Set([...current, String(classroomId)])]);
       if (onJoined) await onJoined();
@@ -56,6 +78,7 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
         </Box>
         <TextField fullWidth label="Search classrooms" value={query} onChange={e => setQuery(e.target.value)} />
         <Button onClick={loadClassrooms} disabled={loading}>Refresh classrooms</Button>
+        {paymentNotice && <Alert severity="info" action={<Button onClick={async () => { if (onJoined) await onJoined(); await loadClassrooms(); }}>Check enrollment</Button>}>{paymentNotice}</Alert>}
         {error && <Alert severity="error" action={<Button color="inherit" size="small" onClick={loadClassrooms}>Retry</Button>}>{error}</Alert>}
         {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}><CircularProgress size={26} /></Box>}
         {!loading && discoverable.length === 0 && (
@@ -74,8 +97,8 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
                       <Typography sx={{ fontWeight: 750 }}>{classroom.instrument || 'All instruments'}</Typography>
                       {classroom.description && <Typography color="text.secondary">{classroom.description}</Typography>}
                       <Typography sx={{ fontWeight: 850 }}>{((classroom.price_cents || 0) / 100).toFixed(2)} {(classroom.currency || 'eur').toUpperCase()}</Typography>
-                      <Button variant="contained" disabled={Boolean(joiningId) || Number(classroom.price_cents || 0) > 0} onClick={() => joinClassroom(classroom.id)} sx={{ fontWeight: 900 }}>
-                        {joiningId === String(classroom.id) ? 'Joining…' : Number(classroom.price_cents || 0) > 0 ? 'Paid enrollment unavailable' : 'Join classroom'}
+                      <Button variant="contained" disabled={Boolean(joiningId) || (Number(classroom.price_cents || 0) > 0 && !checkoutEnabled)} onClick={() => joinClassroom(classroom)} sx={{ fontWeight: 900 }}>
+                        {joiningId === String(classroom.id) ? 'Joining…' : Number(classroom.price_cents || 0) > 0 ? (checkoutEnabled ? 'Pay and join' : 'Paid enrollment unavailable') : 'Join classroom'}
                       </Button>
                     </Stack>
                   </CardContent>
