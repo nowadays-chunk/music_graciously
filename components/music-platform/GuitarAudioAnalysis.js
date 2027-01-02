@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Divider, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { analyzeGuitarAudio, assessGuitarExercise, createPracticeSession, submitAssignment } from '../../lib/musicGraciouslyApi';
+import { LEARNING_INSTRUMENTS } from './InstrumentLearningStudio';
 
 function readExerciseTarget(assignment) {
-  const match = String(assignment?.description || '').match(/<!--GUITAR_EXERCISE_V1:([^>]+)-->/);
+  const match = String(assignment?.description || '').match(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):([^>]+)-->/);
   if (!match) return null;
   try {
     const target = JSON.parse(decodeURIComponent(match[1]));
@@ -17,7 +18,9 @@ export default function GuitarAudioAnalysis({ assignments = [], userId, onRefres
   const [file, setFile] = useState(null);
   const [analysis, setAnalysis] = useState(null);
   const [assessment, setAssessment] = useState(null);
-  const [exerciseNotes, setExerciseNotes] = useState('E2, A2, D3, G3');
+  const [exerciseNotes, setExerciseNotes] = useState('C4, D4, E4, G4');
+  const [instrument, setInstrument] = useState('guitar');
+  const [exerciseType, setExerciseType] = useState('scale');
   const [targetTempo, setTargetTempo] = useState(90);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -66,6 +69,8 @@ export default function GuitarAudioAnalysis({ assignments = [], userId, onRefres
     if (target) {
       setExerciseNotes(target.notes.join(', '));
       setTargetTempo(target.tempo_bpm || 90);
+      setInstrument(target.instrument || 'guitar');
+      setExerciseType(target.exercise_type || 'scale');
     }
   }
 
@@ -81,10 +86,13 @@ export default function GuitarAudioAnalysis({ assignments = [], userId, onRefres
         assignment_id: selectedAssignmentId,
         duration_seconds: duration,
         tempo_bpm: Number(targetTempo),
-        focus: 'Guitar exercise assessment',
+        focus: (LEARNING_INSTRUMENTS.find((item) => item.id === instrument)?.label || instrument) + ' exercise assessment',
         notes: 'Submitted guitar exercise attempt for teacher review.',
         metrics: {
-          source: 'guitar-exercise-assessment',
+          source: 'multi-instrument-exercise-assessment',
+          instrument,
+          exercise_type: exerciseType,
+          pitch_reference: 'concert',
           assessment_mode: 'automated_signal_estimate',
           expected_notes: exerciseNotes.split(',').map((note) => note.trim()).filter(Boolean),
           target_tempo_bpm: Number(targetTempo),
@@ -126,8 +134,8 @@ export default function GuitarAudioAnalysis({ assignments = [], userId, onRefres
         <Stack spacing={2}>
           <Box>
             <Typography variant="overline" fontWeight={900} color="text.secondary" letterSpacing={1.2}>PRACTICE LAB</Typography>
-            <Typography variant="h5" fontWeight={950}>Guitar audio analysis</Typography>
-            <Typography variant="body2" color="text.secondary">Upload a short, clean single-note WAV recording to estimate detected notes and note onsets.</Typography>
+            <Typography variant="h5" fontWeight={950}>Instrument audio analysis</Typography>
+            <Typography variant="body2" color="text.secondary">Upload a short, clean single-note WAV recording for any of the eight instruments to estimate detected notes and note onsets.</Typography>
           </Box>
           <Alert severity="info">
             First version: 16-bit PCM WAV, up to 10 seconds and 10 MB. Pitch detection is most reliable for isolated notes, not full chords or noisy mixes. Audio is analyzed in memory and is not saved.
@@ -150,10 +158,16 @@ export default function GuitarAudioAnalysis({ assignments = [], userId, onRefres
               {assignments.filter((item) => item.status === 'published').map((item) => <MenuItem key={item.id} value={item.id}>{item.title} · {item.classroom_name}</MenuItem>)}
             </TextField>
           )}
-          <Typography variant="subtitle1" fontWeight={900}>Assess against an exercise</Typography>
-          <Typography variant="body2" color="text.secondary">Enter one expected note per beat, in sequence. Example: E2, A2, D3, G3. The first detected onset anchors the sequence.</Typography>
+          <Typography variant="subtitle1" fontWeight={900}>Assess an instrument exercise</Typography>
+          <TextField select fullWidth size="small" label="Instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)}>
+            {LEARNING_INSTRUMENTS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
+          </TextField>
+          <TextField select fullWidth size="small" label="Exercise type" value={exerciseType} onChange={(event) => setExerciseType(event.target.value)}>
+            <MenuItem value="technique">Technique</MenuItem><MenuItem value="scale">Scale</MenuItem><MenuItem value="arpeggio">Arpeggio / chord tones</MenuItem><MenuItem value="rhythm">Rhythm</MenuItem><MenuItem value="ear">Ear training</MenuItem>
+          </TextField>
+          <Typography variant="body2" color="text.secondary">Enter one expected sounding note per beat in concert pitch. Example: C4, D4, E4, G4. The first detected onset anchors the sequence. For piano, record one note at a time; full chords and polyphonic passages are not graded.</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <TextField fullWidth size="small" label="Expected notes (comma-separated)" value={exerciseNotes} onChange={(event) => setExerciseNotes(event.target.value)} />
+            <TextField fullWidth size="small" label="Expected concert-pitch notes (comma-separated)" value={exerciseNotes} onChange={(event) => setExerciseNotes(event.target.value)} />
             <TextField size="small" type="number" label="Target BPM" value={targetTempo} onChange={(event) => setTargetTempo(event.target.value)} inputProps={{ min: 40, max: 240 }} sx={{ minWidth: { sm: 130 } }} />
           </Stack>
           <Button variant="outlined" disabled={!file || loading} onClick={runExerciseAssessment} sx={{ alignSelf: 'flex-start', fontWeight: 900, minHeight: 42 }}>{loading ? 'Assessing…' : 'Assess exercise'}</Button>
@@ -195,7 +209,7 @@ export default function GuitarAudioAnalysis({ assignments = [], userId, onRefres
               <Typography variant="subtitle1" fontWeight={900}>Detected note estimates</Typography>
               {analysis.pitch_events.length ? (
                 <Box sx={{ overflowX: 'auto' }}>
-                  <Table size="small" aria-label="Detected guitar notes">
+                  <Table size="small" aria-label="Detected instrument notes">
                     <TableHead><TableRow><TableCell>Time</TableCell><TableCell>Note</TableCell><TableCell>Frequency</TableCell><TableCell>Cents</TableCell><TableCell>Confidence</TableCell></TableRow></TableHead>
                     <TableBody>
                       {analysis.pitch_events.slice(0, 24).map((event, index) => (
