@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import Head from 'next/head';
+import {useRouter} from 'next/router';
 import {
   Alert,
   Box,
@@ -18,7 +18,7 @@ import PerformancePlayback from './PerformancePlayback';
 import AssignmentAssessment from './AssignmentAssessment';
 import TeacherLessonPlanner from './TeacherLessonPlanner';
 import AssignmentAttachments from './AssignmentAttachments';
-import { fetchStudentDashboard, fetchTeacherDashboard, submitAssignment, reviewAssignmentSubmission } from '../../lib/musicGraciouslyApi';
+import { submitAssignment, reviewAssignmentSubmission } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
 function pageContent(mode, role, dashboard) {
@@ -32,41 +32,14 @@ function pageContent(mode, role, dashboard) {
   );
 }
 
-export default function RoleListPage({ mode }) {
-  const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser();
-  const [dashboard, setDashboard] = useState({ assignments: [], submissions: [] });
-  const [refresh, setRefresh] = useState(0);
+export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
   const [busy, setBusy] = useState('');
   const [attempted,setAttempted]=useState({});
   const [drafts, setDrafts] = useState({});
   const [notice, setNotice] = useState('');
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const role = user?.role;
   const isTeacher = role === 'teacher';
-
-  useEffect(() => {
-    if (!user?.id || !['teacher', 'student'].includes(user.role)) return;
-    let active = true;
-    setLoading(true);
-    setError('');
-    const load = isTeacher ? fetchTeacherDashboard : fetchStudentDashboard;
-    load(user.id)
-      .then((data) => {
-        if (active) setDashboard(data);
-      })
-      .catch((loadError) => {
-        if (active) {
-          setError(loadError?.response?.data?.detail || loadError.message || 'Unable to load this page.');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [user?.id, user?.role, isTeacher, refresh]);
 
   async function act(item) {
     if (busy) return;
@@ -79,7 +52,7 @@ export default function RoleListPage({ mode }) {
         await submitAssignment(item.id, {student_id:user.id, practice_seconds:Math.max(0, Math.round(Number(drafts[item.id]?.minutes || 0)*60))});
       }
       setNotice(isTeacher ? 'Review saved.' : 'Assignment submitted.');
-      setRefresh(n => n+1);
+      await onRefresh();
     } catch (e) { setError(e?.response?.data?.detail || 'Action failed. Please retry.'); }
     finally { setBusy(''); }
   }
@@ -94,21 +67,18 @@ export default function RoleListPage({ mode }) {
     : (isTeacher ? 'Manage the assignments published to your classrooms.' : 'View assignments from your enrolled classrooms.');
 
   return (
-    <>
-      <Head><title>{title} | Music Graciously</title></Head>
-      <PlatformShell userRole={role} title={title} subtitle={subtitle}>
-        <Stack spacing={2}>
-          {authLoading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
-          {authError && <Alert severity="error" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
+    <Stack spacing={2} sx={{width:'100%',minWidth:0}}>
+      <Typography variant="h4" fontWeight={950}>{title}</Typography>
+      <Typography color="text.secondary">{subtitle}</Typography>
           {error && <Alert severity="error">{error}</Alert>}
           {notice && <Alert severity="success">{notice}</Alert>}
-          {user && <Button onClick={() => setRefresh(n => n+1)} disabled={loading || Boolean(busy)}>Refresh</Button>}
+          {user && <Button onClick={onRefresh} disabled={loading || Boolean(busy)}>Refresh</Button>}
           {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
           {user && !['teacher', 'student'].includes(role) && (
             <Alert severity="info">Learning workspaces are available to student and teacher accounts.</Alert>
           )}
-          {isTeacher && mode==='assignments' && user && <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={()=>setRefresh(n=>n+1)} />}
-          {!loading && (
+          {isTeacher && mode==='assignments' && user && <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={onRefresh} />}
+          {(!loading || items.length>0) && (
             items.length ? items.map((item) => {
               const task = isTasksPage;
               const name = task && isTeacher
@@ -161,16 +131,21 @@ export default function RoleListPage({ mode }) {
               );
             }) : <Alert severity="info">{isTasksPage ? 'You have no outstanding tasks.' : 'No assignments yet.'}</Alert>
           )}
-          {!authLoading && !user && !error && ['teacher', 'student'].includes(role) && (
-            <Alert severity="info">Loading your {title.toLowerCase()}...</Alert>
-          )}
-          {dashboard && (
-            <Button component={Link} href={isTeacher ? '/dashboard/teacher' : '/dashboard/student'} sx={{ alignSelf: 'flex-start', fontWeight: 900 }}>
-              Back to dashboard
-            </Button>
-          )}
-        </Stack>
-      </PlatformShell>
-    </>
+    </Stack>
   );
+}
+
+export default function RoleListPage({mode}) {
+  const router = useRouter();
+  const {user, loading, error, retry} = useAuthenticatedUser();
+  useEffect(() => {
+    if (router.isReady && ['teacher','student'].includes(user?.role)) {
+      router.replace('/dashboard/'+user.role+'?section='+mode);
+    }
+  }, [router, router.isReady, user?.role, mode]);
+  return <PlatformShell userRole={user?.role} title={mode==='tasks'?'Tasks':'Assignments'}>
+    {error ? <Alert severity="error" action={<Button onClick={retry}>Retry</Button>}>{error}</Alert> :
+      loading || ['teacher','student'].includes(user?.role) ? <Box sx={{display:'flex',justifyContent:'center',py:4}}><CircularProgress /></Box> :
+      <Alert severity="info">Sign in with a teacher or student account to access this workspace.</Alert>}
+  </PlatformShell>;
 }

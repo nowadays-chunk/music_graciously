@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
+import {RoleListSection} from '../../components/music-platform/RoleListPage';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import TeacherConnectOnboarding from '../../components/music-platform/TeacherConnectOnboarding';
 import LearningSubscription from '../../components/music-platform/LearningSubscription';
@@ -67,7 +68,8 @@ export default function TeacherDashboardPage() {
           {dashboardError && <Alert severity="warning">{dashboardError} Dashboard cards remain available and will refresh when the backend responds.</Alert>}
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4} sx={{ width: '100%', minWidth: 0, mx: 'auto', '& > *': { minWidth: 0, maxWidth: '100%' } }}>
-            <Box component="nav" aria-label="Dashboard sections" sx={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:1,width:'100%'}}>{sections.map(([id,label])=><Button key={id} component={Link} href={id==='assignments'||id==='tasks'?'/'+id:'/dashboard/teacher?section='+id} variant={section===id?'contained':'outlined'} aria-current={section===id?'page':undefined} sx={{minHeight:44,flex:{xs:'1 1 125px',sm:'0 0 auto'}}}>{label}</Button>)}</Box>
+            <Box component="nav" aria-label="Dashboard sections" sx={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:1,width:'100%'}}>{sections.map(([id,label])=><Button key={id} component={Link} href={'/dashboard/teacher?section='+id} variant={section===id?'contained':'outlined'} aria-current={section===id?'page':undefined} sx={{minHeight:44,flex:{xs:'1 1 125px',sm:'0 0 auto'}}}>{label}</Button>)}</Box>
+            {['assignments','tasks'].includes(section) && <RoleListSection key={user.id+':'+section} mode={section} user={user} dashboard={dashboard} loading={dashboardLoading} onRefresh={()=>loadDashboard(user.id)} />}
             {(section==='overview'||section==='classrooms') && <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
 {['classrooms','tools'].includes(section) && <DashboardWorkspace section={section} role="teacher" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />}
             {section === 'settings' && (process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />)}
