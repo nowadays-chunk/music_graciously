@@ -301,7 +301,6 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                     if (created) setClassrooms((current) => [created, ...current.filter((item) => item.id !== created.id)]);
                     setClassroomName('');
                     setClassroomInstrument('');
-                    if (onRefresh) await onRefresh();
                   }, 'Classroom created and saved.')}
                   sx={{ fontWeight: 900 }}
                 >
@@ -323,7 +322,6 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                         const result = await releaseClassroom(classroom.id);
                         const released = result.classroom;
                         if (released) setClassrooms((current) => current.map((item) => item.id === released.id ? released : item));
-                        if (onRefresh) await onRefresh();
                       }, 'Classroom released. Students can now discover and join it.')}>Release to students</Button>
                     ) : <Chip size="small" color="success" label="Visible to students" />}
                   </Stack>
@@ -397,8 +395,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                       try {
                         await enrollInClassroom(classroom.id, userId);
                         setAvailableClassrooms((current) => current.filter((item) => item.id !== classroom.id));
-                        if (onRefresh) await onRefresh();
-                      } finally {
+                        } finally {
                         setEnrollingClassroomId('');
                       }
                     }, 'You joined the classroom. It is now available on your dashboard.')}>Join classroom</Button>
