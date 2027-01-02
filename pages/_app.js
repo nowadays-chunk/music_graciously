@@ -182,22 +182,9 @@ const drawerItems = [
 ];
 
 function workspaceDrawerItems(user) {
-  if (user?.role === 'teacher') {
-    return [
-      { label: 'Teacher Dashboard', href: '/dashboard/teacher' },
-      { label: 'Assignments', href: '/dashboard/teacher?section=assignments' },
-      { label: 'Tasks to review', href: '/dashboard/teacher?section=tasks' },
-      { label: 'Classrooms', href: '/classrooms' },
-    ];
-  }
-  if (user?.role === 'student') {
-    return [
-      { label: 'Student Dashboard', href: '/dashboard/student' },
-      { label: 'Assignments', href: '/dashboard/student?section=assignments' },
-      { label: 'My tasks', href: '/dashboard/student?section=tasks' },
-    ];
-  }
-  return [];
+  return ['teacher', 'student'].includes(user?.role)
+    ? [{ label: 'Dashboard', href: '/dashboard/' + user.role }]
+    : [];
 }
 
 function App({ Component, pageProps }) {
