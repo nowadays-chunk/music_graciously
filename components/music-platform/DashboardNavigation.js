@@ -11,7 +11,7 @@ const shared=[
 ];
 const teacher=[
   branch('Workspace',[leaf('Overview','overview','summary'),leaf('Activity & reminders','overview','activity')]),
-  branch('Teaching',[branch('Classrooms',[leaf('Manage classrooms','classrooms','manage'),leaf('Create classroom','classrooms','create'),leaf('Announcements','classrooms','announcement')]),branch('Learning content',[leaf('Published assignments','assignments','library'),leaf('Create assignment','assignments','create'),leaf('Create task','tasks','create')]),branch('Assessment',[leaf('Review queue','tasks','review'),leaf('Assessment results','results')]),leaf('Lesson calendar','calendar'),leaf('Learning analytics','progress')]),
+  branch('Teaching',[branch('Classrooms',[leaf('Manage classrooms','classrooms','manage'),leaf('Create classroom','classrooms','create'),leaf('Announcements','classrooms','announcement')]),branch('Learning content',[leaf('Published assignments','assignments','library'),leaf('Create assignment','assignments','create'),leaf('Manage tasks','tasks','library'),leaf('Create task','tasks','create')]),branch('Assessment',[leaf('Review queue','tasks','review'),leaf('Assessment results','results')]),leaf('Lesson calendar','calendar'),leaf('Learning analytics','progress')]),
   ...shared.slice(0,2),
   branch('Preferences',[...shared[2].children,leaf('Teacher payouts','settings','payouts')])
 ];
