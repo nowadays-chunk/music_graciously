@@ -49,6 +49,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
     const slots = messages.filter((message) => readMeta(message).kind === 'lesson-slot');
     const requests = messages.filter((message) => readMeta(message).kind === 'lesson-booking-request');
     const decisions = messages.filter((message) => readMeta(message).kind === 'lesson-booking-decision');
+    const cancellations = messages.filter((message) => readMeta(message).kind === 'lesson-slot-cancelled');
     return slots.map((slot) => {
       const meta = readMeta(slot);
       const slotRequests = requests.filter((request) => request.thread_id === slot.thread_id);
@@ -57,6 +58,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
         ...slot,
         starts_at: meta.starts_at,
         duration_minutes: Number(meta.duration_minutes || 30),
+        cancelled: cancellations.some((message) => message.thread_id === slot.thread_id && String(readMeta(message).slot_message_id) === String(slot.id) && String(message.sender_id) === String(slot.sender_id)),
         requests: slotRequests.map((request) => ({ ...request, decision: getDecision(request) })),
       };
     }).filter((slot) => slot.starts_at && !Number.isNaN(new Date(slot.starts_at).getTime()))
@@ -77,7 +79,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
       return;
     }
     const end = start.getTime() + minutes * 60000;
-    if (events.some((slot) => start.getTime() < new Date(slot.starts_at).getTime() + slot.duration_minutes * 60000 && end > new Date(slot.starts_at).getTime())) {
+    if (events.some((slot) => !slot.cancelled && start.getTime() < new Date(slot.starts_at).getTime() + slot.duration_minutes * 60000 && end > new Date(slot.starts_at).getTime())) {
       setError('This time overlaps an existing lesson slot.');
       return;
     }
@@ -103,7 +105,20 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
     } finally { setSaving(false); }
   }
 
+  async function cancelSlot(slot) {
+    if (!isTeacher || slot.cancelled || String(slot.sender_id) !== String(userId)) return;
+    if (!window.confirm('Cancel this lesson time and all associated bookings?')) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await createClassroomMessage({ thread_id: slot.thread_id, sender_id: userId, body: 'This lesson time has been cancelled by the teacher.', metadata: { kind: 'lesson-slot-cancelled', slot_message_id: slot.id } });
+      setNotice('Lesson cancelled. Publish a new slot if you need to reschedule.');
+      await load();
+    } catch (err) { setError(err?.response?.data?.detail || err.message || 'Could not cancel lesson.'); }
+    finally { setSaving(false); }
+  }
+
   async function requestSlot(slot) {
+    if (slot.cancelled || new Date(slot.starts_at).getTime() <= Date.now()) return;
     setSaving(true); setError(''); setNotice('');
     try {
       await createClassroomMessage({
@@ -120,6 +135,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
   }
 
   async function decideRequest(slot, request, status) {
+    if (slot.cancelled || !isTeacher) return;
     setSaving(true); setError(''); setNotice('');
     try {
       await createClassroomMessage({
@@ -174,10 +190,11 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
                     <Typography fontWeight={950}>{formatDate(slot.starts_at)}</Typography>
                     <Typography variant="body2" color="text.secondary">{slot.classroom_name} · {slot.duration_minutes} minutes</Typography>
                   </div>
-                  <Chip size="small" color={confirmed ? 'success' : 'default'} label={confirmed ? 'Booked' : expired ? 'Past' : 'Available'} />
+                  <Chip size="small" color={confirmed ? 'success' : 'default'} label={slot.cancelled ? 'Cancelled' : confirmed ? 'Booked' : expired ? 'Past' : 'Available'} />
                 </Stack>
-                {isTeacher ? (
+                {slot.cancelled ? <Alert severity="info">This lesson has been cancelled.</Alert> : isTeacher ? (
                   <Stack spacing={1}>
+                    {!expired && String(slot.sender_id) === String(userId) && <Button color="error" variant="outlined" disabled={saving || loading} onClick={() => cancelSlot(slot)}>Cancel lesson</Button>}
                     <Typography variant="subtitle2" fontWeight={900}>Booking requests ({slot.requests.length})</Typography>
                     {slot.requests.length === 0 && <Typography variant="body2" color="text.secondary">No student requests yet.</Typography>}
                     {slot.requests.map((request) => {
