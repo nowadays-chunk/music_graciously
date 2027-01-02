@@ -77,13 +77,13 @@ export default function StudentDashboardPage() {
             {readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="student" userId={user.id} />}
             <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <DashboardWorkspace role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
-            <InstrumentLearningStudio role="student" userId={user.id} />
-            <GuitarTheoryTrainer />
-            <GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
+            <Box id="instrument-studio" sx={{minWidth:0,scrollMarginTop:24}}><InstrumentLearningStudio role="student" userId={user.id} /></Box>
+            <Box id="theory-trainer" sx={{minWidth:0,scrollMarginTop:24}}><GuitarTheoryTrainer /></Box>
+            <Box id="audio-analysis" sx={{minWidth:0,scrollMarginTop:24}}><GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} /></Box>
             <LearningProgressPanel role="student" progress={dashboard.learningProgress} />
             <AdaptiveLearningCoach role="student" dashboard={dashboard} />
             <AIGuitarTutor role="student" />
-            <PracticeRecordingReview userId={user.id} />
+            <Box id="practice-recording" sx={{minWidth:0,scrollMarginTop:24}}><PracticeRecordingReview userId={user.id} /></Box>
 
           </Stack>}
         </Stack>
