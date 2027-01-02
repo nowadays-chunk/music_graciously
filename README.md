@@ -43,3 +43,33 @@ Music Graciously is being shaped around three major AI music systems:
 1. **Transcriptor** — audio to stems, notes, MIDI, MusicXML, and PDF.
 2. **Composer** — user preferences to symbolic MIDI and MusicXML generation.
 3. **Renderer** — MIDI to WAV, MP3, FLAC, or high-quality instrument playback.
+
+## All-instrument learning exercises
+
+The student and teacher dashboards share an instrument-aware practice studio for all
+eight instruments exposed by the Play instrument selector:
+
+- Guitar
+- Piano
+- Violin
+- Bass
+- Trumpet
+- Saxophone
+- Ukulele
+- Double Bass
+
+The shared exercise library covers technique, scales, arpeggiated chord tones, rhythm,
+and ear-training reference sequences. Each instrument has its own practice guidance and
+links to its existing instrument visualizer. Practice sessions record the selected
+instrument, exercise type, note sequence, and tempo in the existing metrics field.
+
+Teachers can publish assignments for any of the eight instruments. Assignment targets
+carry a versioned metadata marker in the existing description field; student submissions
+store instrument and exercise assessment metadata in existing practice-session JSONB.
+No database migration is needed.
+
+Audio pitch assessment uses concert-pitch note names for all instruments. It is most
+reliable on isolated monophonic notes. Piano chord stacks, ensemble recordings, and
+polyphonic passages are not automatically graded; piano exercises should be recorded
+one note at a time for this assessment version. Trumpet and saxophone targets should be
+entered as sounding (concert) pitches rather than written transposed notes.
