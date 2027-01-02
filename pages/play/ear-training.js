@@ -135,6 +135,37 @@ const INSTRUMENTS = {
       { type: 'sine', ratio: 3, gain: 0.13 },
     ],
   },
+  saxophone: {
+    label: 'Saxophone',
+    soundfont: 'Alto Saxophone',
+    octave: 4,
+    attack: 0.045,
+    decay: 0.09,
+    sustain: 0.46,
+    release: 0.42,
+    filter: 2800,
+    vibrato: true,
+    harmonics: [
+      { type: 'sawtooth', ratio: 1, gain: 0.62 },
+      { type: 'square', ratio: 2, gain: 0.2 },
+      { type: 'sine', ratio: 3, gain: 0.12 },
+    ],
+  },
+  'double-bass': {
+    label: 'Double Bass',
+    soundfont: 'Contrabass',
+    octave: 2,
+    attack: 0.045,
+    decay: 0.12,
+    sustain: 0.42,
+    release: 0.72,
+    filter: 1200,
+    harmonics: [
+      { type: 'triangle', ratio: 1, gain: 0.78 },
+      { type: 'sine', ratio: 2, gain: 0.22 },
+      { type: 'sine', ratio: 3, gain: 0.1 },
+    ],
+  },
 };
 const QUESTION_TYPES = ['note', 'multi', 'chord', 'scale', 'arpeggio', 'instrument'];
 const CHORDS = [
@@ -396,7 +427,7 @@ function PlayedNotesVisualizer({ question }) {
 
 export default function EarTrainingPage() {
   const [level, setLevel] = useState('beginner');
-  const [selectedInstruments, setSelectedInstruments] = useState(['piano', 'guitar', 'ukulele']);
+  const [selectedInstruments, setSelectedInstruments] = useState(['piano', 'guitar', 'ukulele', 'violin', 'bass', 'trumpet', 'saxophone', 'double-bass']);
   const [enabledTypes, setEnabledTypes] = useState(['note', 'chord', 'scale', 'arpeggio', 'multi', 'instrument']);
   const [deck, setDeck] = useState([]);
   const [index, setIndex] = useState(0);
