@@ -15,7 +15,7 @@ export function StatCard({ label, value, helper }) {
 
 export function ClassroomCard({ classroom }) {
   return (
-    <Card sx={{ border: '3px solid var(--brutal-ink, #111)', bgcolor: 'white' }}>
+    <Card sx={{ width: '100%', minWidth: 0, border: '3px solid var(--brutal-ink, #111)', boxShadow: { xs: '4px 4px 0 var(--brutal-ink, #111)', sm: '6px 6px 0 var(--brutal-ink, #111)' }, bgcolor: 'white', boxSizing: 'border-box' }}>
       <CardContent>
         <Stack spacing={1}>
           <Typography variant="h5" sx={{ fontWeight: 950 }}>{classroom.name}</Typography>
