@@ -46,7 +46,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
     ];
 
   return (
-    <Stack spacing={4}>
+    <Stack spacing={4} sx={{ width: '100%', minWidth: 0 }}>
       <Grid container spacing={3} sx={{ width: "100%", mx: "auto" }}>
         {stats.map((stat) => (
           <Grid item xs={6} sm={6} md={3} key={stat.label} sx={{ minWidth: 0 }}>
