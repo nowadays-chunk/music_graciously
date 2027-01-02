@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Badge, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 
+import { musicApi } from '../../lib/musicGraciouslyApi';
+
+const STATE_API = '/api/learning/notification-state';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function toDate(value) {
@@ -49,30 +52,43 @@ function buildNotifications({ role, assignments = [], submissions = [], messages
 }
 
 export default function DashboardNotifications({ role, userId, dashboard, onRefresh }) {
-  const storageKey = userId ? 'music-reminders-v1:' + role + ':' + userId : '';
-  const [stored, setStored] = useState({ key: '', ids: [] });
-  const dismissed = stored.key === storageKey ? stored.ids : [];
+  const [stored, setStored] = useState({ userId: '', ids: [] });
+  const dismissed = stored.userId === userId ? stored.ids : [];
   const [now, setNow] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => {
-    let ids = [];
-    try {
-      const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
-      if (Array.isArray(parsed)) ids = parsed.filter((id) => typeof id === 'string').slice(-500);
-    } catch {}
-    setStored({ key: storageKey, ids });
-  }, [storageKey]);
+    if (!userId || busy) return undefined;
+    let active = true;
+    async function sync() {
+      try {
+        const { data } = await musicApi.get(STATE_API);
+        if (active) { setStored({ userId, ids: data.dismissed || [] }); setError(''); }
+      } catch { if (active) setError('Notification synchronization unavailable.'); }
+    }
+    sync();
+    const timer = setInterval(sync, 120000);
+    return () => { active = false; clearInterval(timer); };
+  }, [userId, busy]);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60000);
     return () => clearInterval(timer);
   }, []);
-  function dismiss(id) {
-    const ids = [...new Set([...dismissed, id])].slice(-500);
-    setStored({ key: storageKey, ids });
-    try { if (storageKey) localStorage.setItem(storageKey, JSON.stringify(ids)); } catch {}
+  async function dismiss(id) {
+    setBusy(true); setError('');
+    try {
+      await musicApi.post(STATE_API, { reminder_key: id });
+      setStored({ userId, ids: [...new Set([...dismissed, id])].slice(-500) });
+    } catch { setError('Could not save notification state.'); }
+    finally { setBusy(false); }
   }
-  function restore() {
-    setStored({ key: storageKey, ids: [] });
-    try { if (storageKey) localStorage.removeItem(storageKey); } catch {}
+  async function restore() {
+    setBusy(true); setError('');
+    try {
+      await musicApi.delete(STATE_API);
+      setStored({ userId, ids: [] });
+    } catch { setError('Could not restore notifications.'); }
+    finally { setBusy(false); }
   }
   const notifications = useMemo(() => buildNotifications({
     role,
@@ -99,16 +115,17 @@ export default function DashboardNotifications({ role, userId, dashboard, onRefr
               ? 'Keep track of student work waiting for review and recent classroom messages.'
               : 'Keep track of upcoming and overdue assignments, teacher feedback, and classroom messages.'}
           </Typography>
+          {error && <Alert severity="warning">{error}</Alert>}
           {visible.length === 0 && <Alert severity="success">You are all caught up. New reminders will appear when dashboard data is refreshed.</Alert>}
           {visible.map((item) => (
-            <Alert key={item.id} severity={item.severity} action={<Button color="inherit" size="small" onClick={() => dismiss(item.id)}>Dismiss</Button>}>
+            <Alert key={item.id} severity={item.severity} action={<Button color="inherit" size="small" disabled={busy} onClick={() => dismiss(item.id)}>Dismiss</Button>}>
               <Box sx={{ minWidth: 0 }}>
                 <Typography fontWeight={850}>{item.title}</Typography>
                 <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{item.detail}</Typography>
               </Box>
             </Alert>
           ))}
-          {dismissed.length > 0 && <Button size="small" onClick={restore} sx={{ alignSelf: 'flex-start' }}>Restore dismissed reminders</Button>}
+          {dismissed.length > 0 && <Button size="small" disabled={busy} onClick={restore} sx={{ alignSelf: 'flex-start' }}>Restore dismissed reminders</Button>}
         </Stack>
       </CardContent>
     </Card>
