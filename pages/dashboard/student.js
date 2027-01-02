@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import DashboardNotifications from '../../components/music-platform/DashboardNotifications';
+import PrivateMessageInbox from '../../components/music-platform/PrivateMessageInbox';
 import ClassroomMessageCenter from '../../components/music-platform/ClassroomMessageCenter';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
 import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
@@ -66,6 +67,7 @@ export default function StudentDashboardPage() {
             <DashboardNotifications userId={user.id} role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
             <StudentClassroomDiscovery userId={user.id} enrolledClassrooms={dashboard.classrooms} onJoined={() => loadDashboard(user.id)} />
             {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' ? <TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} /> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />}
+            <PrivateMessageInbox key={user.id} role="student" userId={user.id} />
             <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <InstrumentLearningStudio role="student" userId={user.id} />
             <GuitarTheoryTrainer />
