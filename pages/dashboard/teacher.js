@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Head from 'next/head';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
+import NotificationPreferences from '../../components/music-platform/NotificationPreferences';
 import DashboardNotifications from '../../components/music-platform/DashboardNotifications';
 import PrivateMessageInbox from '../../components/music-platform/PrivateMessageInbox';
 import ClassroomMessageCenter from '../../components/music-platform/ClassroomMessageCenter';
@@ -62,6 +63,7 @@ export default function TeacherDashboardPage() {
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4}>
             <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
+            <NotificationPreferences key={user.id} userId={user.id} />
             <DashboardNotifications userId={user.id} role="teacher" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
             <InstrumentLearningStudio role="teacher" userId={user.id} />
             <GuitarTheoryTrainer />
