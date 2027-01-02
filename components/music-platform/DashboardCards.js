@@ -47,9 +47,9 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
 
   return (
     <Stack spacing={4}>
-      <Grid container spacing={3}>
+      <Grid container spacing={3} sx={{ width: "100%", mx: "auto" }}>
         {stats.map((stat) => (
-          <Grid item xs={6} sm={6} md={3} key={stat.label}>
+          <Grid item xs={6} sm={6} md={3} key={stat.label} sx={{ minWidth: 0 }}>
             <StatCard label={stat.label} value={stat.value} helper={stat.helper} />
           </Grid>
         ))}
@@ -59,7 +59,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
         <Typography variant="h4" sx={{ fontWeight: 950, mb: 2 }}>Classrooms</Typography>
         <Grid container spacing={3}>
           {classrooms.length ? classrooms.map((classroom) => (
-            <Grid item xs={12} md={4} key={classroom.id}>
+            <Grid item xs={12} md={4} key={classroom.id} sx={{ minWidth: 0 }}>
               <ClassroomCard classroom={classroom} />
             </Grid>
           )) : (
