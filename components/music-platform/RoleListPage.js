@@ -17,9 +17,10 @@ import Link from 'next/link';
 import PlatformShell from './PlatformShell';
 import PerformancePlayback from './PerformancePlayback';
 import AssignmentAssessment from './AssignmentAssessment';
+import TeacherAssessmentReview from './TeacherAssessmentReview';
 import TeacherLessonPlanner from './TeacherLessonPlanner';
 import AssignmentAttachments from './AssignmentAttachments';
-import { submitAssignment, reviewAssignmentSubmission } from '../../lib/musicGraciouslyApi';
+import { submitAssignment } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
 function pageContent(mode, role, dashboard) {
@@ -46,13 +47,9 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
     if (busy) return;
     setBusy(item.id); setError(''); setNotice('');
     try {
-      if (isTeacher) {
-        const draft = drafts[item.id] || {};
-        await reviewAssignmentSubmission(item.assignment_id, item.id, {teacher_id:user.id, rating:Number(draft.rating ?? item.rating), teacher_feedback:draft.feedback || '', status:'reviewed'});
-      } else {
-        await submitAssignment(item.id, {student_id:user.id, practice_seconds:Math.max(0, Math.round(Number(drafts[item.id]?.minutes || 0)*60))});
-      }
-      setNotice(isTeacher ? 'Review saved.' : 'Assignment submitted.');
+      if(isTeacher)return;
+      await submitAssignment(item.id, {student_id:user.id, practice_seconds:Math.max(0, Math.round(Number(drafts[item.id]?.minutes || 0)*60))});
+      setNotice('Assignment submitted.');
       await onRefresh();
     } catch (e) { setError(e?.response?.data?.detail || 'Action failed. Please retry.'); }
     finally { setBusy(''); }
@@ -121,11 +118,7 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
                       {isTeacher && task && item.assessment_audio_stored && <PerformancePlayback key={item.assessment_attempt_id} assignmentId={item.assignment_id} attemptId={item.assessment_attempt_id}/>}
                       {isTeacher && task && item.assessment_result && <Alert severity="info">{(() => {try{const a=typeof item.assessment_result==='string'?JSON.parse(item.assessment_result):item.assessment_result;return 'Server assessment: '+(a.accuracy_percent??a.pitch_accuracy_percent)+'%'+(a.passed!=null?' · '+(a.passed?'Passed':'Needs practice')+' · '+a.score_out_of_10+'/10':'');}catch{return 'Assessment available';}})()}</Alert>}
                       {!isTeacher && item.assessment_kind && <AssignmentAssessment readOnly={['submitted','reviewed'].includes(item.submission_status)} assignmentId={item.id} onAttempt={()=>setAttempted(old=>({...old,[item.id]:true}))}/>}
-                      {isTeacher && task && <Stack spacing={1}>
-                        <TextField select label="Rating (1–10)" value={drafts[item.id]?.rating ?? item.rating ?? ''} onChange={e => change(item.id,'rating',e.target.value)}>{Array.from({length:10},(_,i)=><MenuItem key={i+1} value={i+1}>{i+1}/10</MenuItem>)}</TextField>
-                        <TextField label="Feedback" multiline value={drafts[item.id]?.feedback || ''} onChange={e => change(item.id,'feedback',e.target.value)} />
-                        <Button variant="contained" disabled={Boolean(busy) || !Number.isInteger(Number(drafts[item.id]?.rating ?? item.rating)) || Number(drafts[item.id]?.rating ?? item.rating)<1 || Number(drafts[item.id]?.rating ?? item.rating)>10} onClick={() => act(item)}>Save review</Button>
-                      </Stack>}
+                      {isTeacher && task && <TeacherAssessmentReview submission={item} teacherId={user.id} onSaved={onRefresh}/>}
                       {!isTeacher && !['submitted','reviewed'].includes(item.submission_status) && <Stack spacing={1}>
                         <TextField label="Practice minutes" type="number" inputProps={{min:0,max:1440}} value={drafts[item.id]?.minutes ?? ''} onChange={e => change(item.id,'minutes',e.target.value)} />
                         <Button variant="contained" disabled={Boolean(busy)||Boolean(item.assessment_kind&&!attempted[item.id])} onClick={() => act(item)}>Submit assignment</Button>
