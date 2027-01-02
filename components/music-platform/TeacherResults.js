@@ -2,9 +2,9 @@ import React,{useEffect,useState} from 'react';
 import {Alert,Box,Button,Card,CardContent,Chip,MenuItem,Stack,TextField,Typography} from '@mui/material';
 import {musicApi} from '../../lib/musicGraciouslyApi';
 import PerformancePlayback from './PerformancePlayback';
-import Link from 'next/link';
+import TeacherAssessmentReview from './TeacherAssessmentReview';
 
-export default function TeacherResults({userId}){
+export default function TeacherResults({userId,onRefresh}){
   const [rows,setRows]=useState([]),[status,setStatus]=useState('all'),[search,setSearch]=useState(''),[version,setVersion]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState('');
   useEffect(()=>{
     let active=true;setLoading(true);setError('');
@@ -29,7 +29,7 @@ export default function TeacherResults({userId}){
         {a?.note_results?.map((q,i)=><Typography key={i} variant="body2">{q.expected_note} → {q.detected_note||'Not detected'}</Typography>)}
         {r.assessment_audio_stored&&<PerformancePlayback assignmentId={r.assignment_id} attemptId={r.assessment_attempt_id}/>}
         {r.teacher_feedback&&<Typography sx={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{r.teacher_feedback}</Typography>}
-        {r.status==='submitted'&&<Button component={Link} href="/dashboard/teacher?section=tasks">Open review queue</Button>}
+        <TeacherAssessmentReview submission={r} teacherId={userId} onSaved={async saved=>{if(saved)setRows(old=>old.map(row=>row.id===r.id?{...row,...saved}:row));setVersion(n=>n+1);await onRefresh?.();}}/>
       </Stack></CardContent></Card>;
     })}
   </Stack>;
