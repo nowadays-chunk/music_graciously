@@ -9,12 +9,23 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
   const [description, setDescription] = useState('');
   const [dueAt, setDueAt] = useState('');
   const [maxGrade, setMaxGrade] = useState(20);
+  const [exerciseNotes, setExerciseNotes] = useState('E2, A2, D3, G3');
+  const [exerciseTempo, setExerciseTempo] = useState(90);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
   async function submit(event) {
     event.preventDefault();
     if (!teacherId || !classroomId || !title.trim()) return;
+    const notes = exerciseNotes.split(',').map((note) => note.trim()).filter(Boolean);
+    if (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\\d$/i.test(note))) {
+      setFeedback({ type: 'error', text: 'Enter 1–64 valid note names, such as E2, F#3 or C4.' });
+      return;
+    }
+    if (!Number.isInteger(Number(exerciseTempo)) || Number(exerciseTempo) < 40 || Number(exerciseTempo) > 240) {
+      setFeedback({ type: 'error', text: 'Target tempo must be between 40 and 240 BPM.' });
+      return;
+    }
     setSaving(true);
     setFeedback(null);
     try {
@@ -22,7 +33,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
         teacher_id: teacherId,
         classroom_id: classroomId,
         title: title.trim(),
-        description: description.trim(),
+        description: `${description.trim()}\n\n<!--GUITAR_EXERCISE_V1:${encodeURIComponent(JSON.stringify({ notes, tempo_bpm: Number(exerciseTempo) }))}-->`,
         due_at: dueAt ? new Date(dueAt).toISOString() : null,
         max_grade: Number(maxGrade),
         status: 'published',
@@ -32,6 +43,8 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
       setDescription('');
       setDueAt('');
       setMaxGrade(20);
+      setExerciseNotes('E2, A2, D3, G3');
+      setExerciseTempo(90);
     } catch (error) {
       setFeedback({ type: 'error', text: error?.response?.data?.detail || error.message || 'Could not publish this assignment.' });
     } finally {
@@ -58,6 +71,9 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
               </TextField>
               <TextField required label="Lesson or assignment title" value={title} onChange={(e) => setTitle(e.target.value)} inputProps={{ maxLength: 220 }} fullWidth />
               <TextField label="Learning goals and instructions" value={description} onChange={(e) => setDescription(e.target.value)} multiline minRows={3} fullWidth />
+              <Typography variant="subtitle2" fontWeight={900}>Guitar exercise target</Typography>
+              <TextField label="Expected notes (one per beat)" value={exerciseNotes} onChange={(e) => setExerciseNotes(e.target.value)} helperText="Comma-separated note names, e.g. E2, A2, D3, G3." fullWidth />
+              <TextField label="Target tempo (BPM)" type="number" value={exerciseTempo} onChange={(e) => setExerciseTempo(e.target.value)} inputProps={{ min: 40, max: 240 }} fullWidth />
               <TextField label="Due date (optional)" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
               <TextField label="Maximum grade" type="number" value={maxGrade} onChange={(e) => setMaxGrade(e.target.value)} inputProps={{ min: 1, max: 1000, step: 1 }} fullWidth />
               <Button type="submit" variant="contained" disabled={saving || !teacherId || !classroomId || !title.trim() || Number(maxGrade) <= 0} sx={{ minHeight: 48, fontWeight: 900, bgcolor: '#242424' }}>{saving ? 'Publishing…' : 'Publish assignment'}</Button>
