@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, CardContent, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { createClassroomMessage, fetchClassroomMessages } from '../../lib/musicGraciouslyApi';
+import { createClassroomMessage, fetchClassroomMessages, musicApi, createClassroomThread } from '../../lib/musicGraciouslyApi';
 
 function errorText(error) {
   return error?.response?.data?.detail || error?.message || 'Unable to load classroom messages.';
 }
 
-export default function ClassroomMessageCenter({ userId, classrooms = [], onRefresh }) {
+export default function ClassroomMessageCenter({ userId, role, classrooms = [], onRefresh }) {
   const [classroomId, setClassroomId] = useState('');
+  const [threadRows,setThreadRows]=useState([]);
+  const [newTitle,setNewTitle]=useState('');
   const [messages, setMessages] = useState([]);
   const [selectedThread, setSelectedThread] = useState('');
   const [draft, setDraft] = useState('');
@@ -32,12 +34,14 @@ export default function ClassroomMessageCenter({ userId, classrooms = [], onRefr
     setLoading(true);
     setError('');
     try {
-      const result = await fetchClassroomMessages(classroomId);
+      const [result,threadResult] = await Promise.all([fetchClassroomMessages(classroomId),musicApi.get('/api/platform/classrooms/'+classroomId+'/threads')]);
+      const available=threadResult.data.threads||[];
+      setThreadRows(available);
       const rows = Array.isArray(result) ? result : [];
       setMessages(rows);
-      setSelectedThread((current) => current && rows.some((item) => String(item.thread_id) === current)
+      setSelectedThread((current) => current && available.some((item) => String(item.id) === current)
         ? current
-        : String(rows[0]?.thread_id || ''));
+        : String(available[0]?.id || ''));
     } catch (loadError) {
       setError(errorText(loadError));
     } finally {
@@ -51,18 +55,19 @@ export default function ClassroomMessageCenter({ userId, classrooms = [], onRefr
 
   const threads = useMemo(() => {
     const grouped = new Map();
+    threadRows.forEach(t=>grouped.set(String(t.id),[]));
     messages.forEach((message) => {
       const key = String(message.thread_id || '');
       if (!key) return;
-      if (!grouped.has(key)) grouped.set(key, []);
+      if (!grouped.has(key)) return;
       grouped.get(key).push(message);
     });
     return Array.from(grouped.entries()).map(([id, items]) => ({
       id,
-      title: items.find((item) => item.thread_title)?.thread_title || 'Classroom conversation',
+      title: threadRows.find(t=>String(t.id)===id)?.title || items.find((item) => item.thread_title)?.thread_title || 'Classroom conversation',
       items: items.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0)),
     }));
-  }, [messages]);
+  }, [messages,threadRows]);
 
   const activeThread = threads.find((thread) => thread.id === selectedThread);
 
@@ -75,7 +80,6 @@ export default function ClassroomMessageCenter({ userId, classrooms = [], onRefr
     try {
       await createClassroomMessage({
         thread_id: activeThread.id,
-        sender_id: userId,
         body: draft.trim(),
       });
       setDraft('');
@@ -103,9 +107,13 @@ export default function ClassroomMessageCenter({ userId, classrooms = [], onRefr
             <Alert severity="info">Join a classroom to access its conversations.</Alert>
           ) : (
             <>
-              <TextField select fullWidth label="Classroom" value={classroomId} onChange={(event) => { setClassroomId(event.target.value); setSelectedThread(''); }}>
+              <TextField select fullWidth label="Classroom" value={classroomId} onChange={(event) => { setClassroomId(event.target.value); setSelectedThread(''); setThreadRows([]); setMessages([]); }}>
                 {classrooms.map((classroom) => <MenuItem key={classroom.id} value={String(classroom.id)}>{classroom.name}</MenuItem>)}
               </TextField>
+              {role==='teacher' && <Stack direction={{xs:'column',sm:'row'}} spacing={1}>
+                <TextField fullWidth label="New conversation title" value={newTitle} onChange={e=>setNewTitle(e.target.value)}/>
+                <Button disabled={sending||!newTitle.trim()||!classroomId} onClick={async()=>{setSending(true);setError('');try{await createClassroomThread({classroom_id:classroomId,title:newTitle.trim(),thread_type:'classroom'});setNewTitle('');await loadMessages();}catch(e){setError(errorText(e));}finally{setSending(false);}}}>Start conversation</Button>
+              </Stack>}
               {loading && <Stack alignItems="center" sx={{ py: 2 }}><CircularProgress size={24} /></Stack>}
               {!loading && threads.length === 0 && <Alert severity="info">No conversations are available in this classroom yet. A teacher can start one with a classroom announcement.</Alert>}
               {!loading && threads.length > 0 && (
