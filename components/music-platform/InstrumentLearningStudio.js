@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Link from 'next/link';
 import { createPracticeSession } from '../../lib/musicGraciouslyApi';
+import InstrumentFingeringCoach from './InstrumentFingeringCoach';
 
 export const LEARNING_INSTRUMENTS = [
   { id: 'guitar', label: 'Guitar', family: 'Frets', range: 'E2–E6', cue: 'Alternate picking, fretting-hand economy, clean bends and chord changes.', practice: 'Play the scale across adjacent strings; keep fingertips close to the frets.' },
@@ -172,6 +173,9 @@ export default function InstrumentLearningStudio({ role = 'student', userId }) {
               <Typography variant="body2" color="text.secondary">Use the instrument visualizer above to find the notes and fingerings. For transposing instruments, this shared exercise displays concert-pitch note names.</Typography>
             </Stack></CardContent>
           </Card>
+        </Grid>
+        <Grid item xs={12}>
+          <InstrumentFingeringCoach instrument={instrument} root={root} sequence={sequence} exerciseType={exercise.label} />
         </Grid>
         <Grid item xs={12}>
           <Card sx={{ border: '2px solid #252525', borderRadius: 3 }}>
