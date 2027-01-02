@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import DashboardNotifications from '../../components/music-platform/DashboardNotifications';
+import ClassroomMessageCenter from '../../components/music-platform/ClassroomMessageCenter';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
 import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
 import InstrumentLearningStudio from '../../components/music-platform/InstrumentLearningStudio';
@@ -56,6 +57,7 @@ export default function TeacherDashboardPage() {
             <GuitarTheoryTrainer />
             <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />
             <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />
+            <ClassroomMessageCenter role="teacher" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <LearningProgressPanel role="teacher" progress={dashboard.learningProgress} />
             <AdaptiveLearningCoach role="teacher" dashboard={dashboard} />
             <AIGuitarTutor role="teacher" />
