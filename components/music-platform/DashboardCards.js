@@ -30,7 +30,7 @@ export function ClassroomCard({ classroom, role }) {
   );
 }
 
-export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], analytics = {} }) {
+export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], analytics = {}, showClassrooms = false }) {
   const stats = role === 'teacher'
     ? [
       { label: 'Classrooms', value: counts.teacher_classrooms ?? classrooms.length, helper: 'Classes you manage' },
@@ -55,7 +55,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
         ))}
       </Box>
 
-      <Box>
+      {showClassrooms && <Box>
         <Typography variant="h4" sx={{ fontWeight: 950, mb: 2 }}>Classrooms</Typography>
         <Box sx={{ display:"grid",gridTemplateColumns:{xs:"minmax(0,1fr)",sm:"repeat(2,minmax(0,1fr))",md:"repeat(3,minmax(0,1fr))"},gap:{xs:2,sm:3},minWidth:0 }}>
           {classrooms.length ? classrooms.map((classroom) => (
@@ -72,7 +72,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
             </Box>
           )}
         </Box>
-      </Box>
+      </Box>}
     </Stack>
   );
 }

@@ -1,3 +1,4 @@
+import PresetVisualizer,{ToneSequence} from './PresetVisualizer';
 import React,{useEffect,useRef,useState} from 'react';
 import {Alert,Button,Chip,Checkbox,FormControlLabel,MenuItem,Stack,TextField,Typography} from '@mui/material';
 import {musicApi} from '../../lib/musicGraciouslyApi';
@@ -30,6 +31,7 @@ export default function AssignmentAssessment({assignmentId,onAttempt,readOnly=fa
   const [spec,setSpec]=useState(null),[result,setResult]=useState(null),[answers,setAnswers]=useState({}),[error,setError]=useState(''),[busy,setBusy]=useState(false),[recording,setRecording]=useState(false),[file,setFile]=useState(null);
   const [sharingAvailable,setSharingAvailable]=useState(false),[share,setShare]=useState(false),[recordings,setRecordings]=useState([]);
   const rec=useRef(null),stream=useRef(null),timer=useRef(null),mounted=useRef(false);
+  const [memoryTest,setMemoryTest]=useState(false);
   const base='/api/learning/assignment-assessment/'+assignmentId;
   useEffect(()=>{
     mounted.current=true;
@@ -90,9 +92,14 @@ export default function AssignmentAssessment({assignmentId,onAttempt,readOnly=fa
     <Typography fontWeight={900}>Assigned assessment</Typography>
     {error&&<Alert severity="warning">{error}</Alert>}
     {!spec&&!error&&<Typography>Loading assessment…</Typography>}
-    {!readOnly&&spec?.kind==='quiz'&&spec.questions.map((q,i)=><TextField key={i} select label={q.prompt} value={answers[i]??''} onChange={e=>setAnswers(old=>({...old,[i]:e.target.value}))} disabled={busy}>
-      {q.options.map((o,j)=><MenuItem key={j} value={j}>{o}</MenuItem>)}
-    </TextField>)}
+    {spec?.visualizer && (spec.preset_mode!=='memorization'||!memoryTest) && <PresetVisualizer visual={spec.visualizer}/>}
+    {!readOnly&&spec?.preset_mode==='memorization'&&!memoryTest&&<Button variant="contained" onClick={()=>{setAnswers({});setMemoryTest(true);}}>Hide pattern and test my memory</Button>}
+    {!readOnly&&spec?.kind==='quiz'&&(spec.preset_mode!=='memorization'||memoryTest)&&spec.questions.map((q,i)=><Stack key={i} spacing={1}>
+      {q.audio_midi&&<ToneSequence midi={q.audio_midi}/>}
+      <TextField select label={q.prompt} value={answers[i]??''} onChange={e=>setAnswers(old=>({...old,[i]:e.target.value}))} disabled={busy}>
+        {q.options.map((o,j)=><MenuItem key={j} value={j}>{o}</MenuItem>)}
+      </TextField>
+    </Stack>)}
     {!readOnly&&spec?.kind==='performance'&&<>
       <Typography>Target: {spec.notes.join(' · ')} · {spec.tempo_bpm} BPM</Typography>
       <Typography variant="caption">Record isolated notes for up to 9 seconds. Audio is sent for analysis. Saving and sharing is optional. Chords are not reliably assessed.</Typography>
@@ -103,10 +110,11 @@ export default function AssignmentAssessment({assignmentId,onAttempt,readOnly=fa
 
     </>}
       {recordings.map(r=><Stack key={r.attempt_id} direction={{xs:'column',sm:'row'}} alignItems={{sm:'center'}} spacing={1}><Typography variant="body2">Shared recording · {new Date(r.created_at).toLocaleString()}</Typography><Button disabled={busy} onClick={async()=>{setBusy(true);try{await musicApi.delete(base+'/recordings/'+r.attempt_id);setRecordings(old=>old.filter(x=>x.attempt_id!==r.attempt_id));}catch{setError('Could not remove recording.');}finally{setBusy(false);}}}>Remove recording</Button></Stack>)}
-    {!readOnly&&spec?.kind&&<Button variant="contained" disabled={busy||recording||(spec.kind==='quiz'?spec.questions.some((_,i)=>answers[i]==null):!file)} onClick={assess}>Check my work</Button>}
+    {!readOnly&&spec?.kind&&(spec.preset_mode!=='memorization'||memoryTest)&&<Button variant="contained" disabled={busy||recording||(spec.kind==='quiz'?spec.questions.some((_,i)=>answers[i]==null):!file)} onClick={assess}>Check my work</Button>}
     {result&&<>
       <Chip sx={{alignSelf:'flex-start'}} label={'Accuracy: '+(result.accuracy_percent??result.pitch_accuracy_percent)+'%'} />
       {result.passed!=null&&<Alert severity={result.passed?'success':'info'}>{result.passed?'Passed':'Needs more practice'} · {result.score_out_of_10}/10 · Passing score: {result.pass_mark}%</Alert>}
+      {result.question_results?.map(q=><Typography key={q.index} variant="body2">Question {q.index}: {q.matched?'Correct':'Review needed'}</Typography>)}
       {result.correct!=null&&<Typography>{result.correct} / {result.total} correct answers</Typography>}
       {result.note_results?.map(n=><Typography key={n.index} variant="body2">{n.expected_note} → {n.detected_note||'Not detected'} · {n.matched?'Match':'Try again'}</Typography>)}
       {result.recommendations?.map((t,i)=><Typography key={i} variant="body2">{t}</Typography>)}

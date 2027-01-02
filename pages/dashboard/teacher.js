@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import {RoleListSection} from '../../components/music-platform/RoleListPage';
+import TeacherResults from '../../components/music-platform/TeacherResults';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import TeacherConnectOnboarding from '../../components/music-platform/TeacherConnectOnboarding';
 import LearningSubscription from '../../components/music-platform/LearningSubscription';
@@ -23,7 +24,7 @@ import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
 export default function TeacherDashboardPage() {
   const router = useRouter();
-  const sections = [["overview","Overview"],["classrooms","Classrooms"],["assignments","Assignments"],["tasks","Tasks"],["calendar","Lessons"],["messages","Messages"],["progress","Progress"],["tools","Music tools"],["settings","Settings"]];
+  const sections = [["overview","Overview"],["classrooms","Classrooms"],["assignments","Assignments"],["tasks","Tasks"],["results","Results"],["calendar","Lessons"],["messages","Messages"],["progress","Progress"],["tools","Music tools"],["settings","Settings"]];
   const section = sections.some(([id]) => id === router.query.section) ? router.query.section : 'overview';
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('teacher');
   const readiness = useLearningReadiness(user?.id);
@@ -42,7 +43,7 @@ export default function TeacherDashboardPage() {
             <Box component="nav" aria-label="Dashboard sections" sx={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:1,width:'100%'}}>{sections.map(([id,label])=><Button key={id} component={Link} href={'/dashboard/teacher?section='+id} variant={section===id?'contained':'outlined'} aria-current={section===id?'page':undefined} sx={{minHeight:44,flex:{xs:'1 1 125px',sm:'0 0 auto'}}}>{label}</Button>)}</Box>
             {!membershipReady && !dashboardLoading && <Alert severity="error" action={<Button onClick={loadDashboard}>Retry</Button>}>Saved classrooms could not be verified. Do not recreate them; retry the connection.</Alert>}
             {['assignments','tasks'].includes(section) && <RoleListSection key={user.id+':'+section} mode={section} user={user} dashboard={dashboard} loading={dashboardLoading} onRefresh={()=>loadDashboard(user.id)} />}
-            {(section==='overview'||section==='classrooms') && membershipReady && <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
+            {section==='overview' && membershipReady && <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
 {['classrooms','tools'].includes(section) && <DashboardWorkspace section={section} role="teacher" dashboard={dashboard} userId={user.id} onClassroomSaved={onClassroomSaved} onRefresh={() => loadDashboard(user.id)} />}
             {section === 'settings' && (process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />)}
             {section === 'settings' && (process.env.NEXT_PUBLIC_TEACHER_CONNECT === 'true' && readiness.features.teacher_connect && <TeacherConnectOnboarding key={user.id} userId={user.id} />)}
@@ -52,6 +53,7 @@ export default function TeacherDashboardPage() {
             {section === 'calendar' && (process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <><TransactionalLessonCalendar key={user.id} role="teacher" userId={user.id} classrooms={dashboard.classrooms} paidLessonsEnabled={process.env.NEXT_PUBLIC_LEARNING_PAID_LESSONS === 'true' && Boolean(readiness.features.paid_lessons)} /><LessonCalendar readOnly role="teacher" userId={user.id} classrooms={dashboard.classrooms} /></> : <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />)}
             {section === 'messages' && (readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="teacher" userId={user.id} />)}
             {section === 'messages' && <ClassroomMessageCenter role="teacher" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />}
+            {section==='results'&&<TeacherResults key={user.id} userId={user.id}/>}
             {section === 'progress' && <LearningProgressPanel role="teacher" progress={dashboard.learningProgress} />}
 
           </Stack>}
