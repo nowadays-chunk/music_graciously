@@ -8,7 +8,7 @@ export default function PlatformShell({ title, subtitle, children, actions, user
     { href: dashboardHref, label: 'Dashboard' },
     { href: '/assignments', label: 'Assignments' },
     { href: '/tasks', label: 'Tasks' },
-    ...(userRole === 'teacher' ? [{ href: '/classrooms', label: 'Classrooms' }] : []),
+    { href: userRole === 'teacher' ? '/classrooms' : '/dashboard/student#discover-classrooms', label: 'Classrooms' },
     { href: '/transcriber', label: 'Transcriber' },
   ] : [];
 
@@ -16,7 +16,7 @@ export default function PlatformShell({ title, subtitle, children, actions, user
     <Box sx={{ minHeight: '100vh', width: '100%', overflowX: 'hidden', bgcolor: 'var(--brutal-paper, #fffaf0)' }}>
       <Box sx={{ borderBottom: '4px solid var(--brutal-ink, #111)', bgcolor: 'var(--brutal-yellow, #ffd400)' }}>
         <Container maxWidth="xl" sx={{ py: 2, px: { xs: 2, sm: 3 } }}>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ xs: 'flex-start', md: 'center' }} justifyContent="space-between">
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ xs: 'center', md: 'center' }} justifyContent="space-between">
             <Box>
               <Typography component={Link} href="/" variant="h5" sx={{ color: 'var(--brutal-ink, #111)', textDecoration: 'none', fontWeight: 950 }}>
                 Music Graciously
@@ -37,7 +37,7 @@ export default function PlatformShell({ title, subtitle, children, actions, user
       </Box>
 
       <Container maxWidth="xl" sx={{ py: { xs: 2.5, sm: 4, md: 6 }, px: { xs: 1.5, sm: 2 } }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} alignItems={{ xs: 'flex-start', md: 'flex-end' }} justifyContent="space-between" sx={{ mb: 4 }}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} alignItems={{ xs: 'center', md: 'flex-end' }} justifyContent="space-between" sx={{ mb: 4, textAlign: { xs: 'center', md: 'left' } }}>
           <Box>
             <Typography variant="h1" sx={{ fontSize: { xs: '2rem', sm: '2.7rem', md: '4.5rem' }, lineHeight: { xs: 1.05, md: 0.95 }, overflowWrap: 'anywhere', fontWeight: 950, color: 'var(--brutal-ink, #111)' }}>
               {title}
