@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import Link from 'next/link';
 import PlatformShell from './PlatformShell';
+import AssignmentAttachments from './AssignmentAttachments';
 import { fetchStudentDashboard, fetchTeacherDashboard, submitAssignment, reviewAssignmentSubmission } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
@@ -122,6 +123,7 @@ export default function RoleListPage({ mode }) {
                         {item.due_at ? ` · Due ${new Date(item.due_at).toLocaleDateString()}` : ''}
                       </Typography>
                       {item.description && <Typography sx={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{String(item.description).replace(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):[^>]+-->/g, '').trim()}</Typography>}
+                      {(!isTeacher || !task) && <AssignmentAttachments key={item.id} assignmentId={item.id} teacher={isTeacher} />}
                       {item.teacher_feedback && <Alert severity="info">Teacher feedback: {item.teacher_feedback}</Alert>}
                       {task && isTeacher && item.practice_seconds != null && (
                         <Typography variant="body2">
