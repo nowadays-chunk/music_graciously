@@ -5,6 +5,8 @@ import { enrollInClassroom, fetchAvailableClassrooms, musicApi } from '../../lib
 export default function StudentClassroomDiscovery({ userId, enrolledClassrooms = [], onJoined }) {
   const [checkoutEnabled, setCheckoutEnabled] = useState(false);
   const [paymentNotice, setPaymentNotice] = useState('');
+  const [confirmedIds,setConfirmedIds]=useState([]);
+  const [membershipReady,setMembershipReady]=useState(false);
   const [query, setQuery] = useState('');
   const [classrooms, setClassrooms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -13,18 +15,19 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
   const [joinedIds, setJoinedIds] = useState([]);
 
   const enrolledIds = useMemo(
-    () => new Set([...enrolledClassrooms.map((item) => String(item.id)), ...joinedIds.map(String)]),
-    [enrolledClassrooms, joinedIds]
+    () => new Set([...enrolledClassrooms.map((item) => String(item.id)), ...joinedIds.map(String), ...confirmedIds.map(String)]),
+    [enrolledClassrooms, joinedIds,confirmedIds]
   );
 
   const loadClassrooms = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const available = await fetchAvailableClassrooms();
+      const [available,membership] = await Promise.all([fetchAvailableClassrooms(),musicApi.get('/api/platform/classrooms/my-enrollments')]);
+      setConfirmedIds((membership.data.classrooms||[]).map(c=>c.id));setMembershipReady(true);
       setClassrooms(Array.isArray(available) ? available : []);
     } catch (err) {
-      setError(err?.response?.data?.detail || err.message || 'Unable to load available classrooms.');
+      setMembershipReady(false);setError('Could not verify classroom membership. Refresh to retry.');
     } finally {
       setLoading(false);
     }
@@ -59,6 +62,7 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
       await enrollInClassroom(classroomId, userId);
       setJoinedIds((current) => [...new Set([...current, String(classroomId)])]);
       if (onJoined) await onJoined();
+      await loadClassrooms();
     } catch (err) {
       setError(err?.response?.data?.detail || err.message || 'Unable to join this classroom.');
     } finally {
@@ -81,7 +85,7 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
         {paymentNotice && <Alert severity="info" action={<Button onClick={async () => { if (onJoined) await onJoined(); await loadClassrooms(); }}>Check enrollment</Button>}>{paymentNotice}</Alert>}
         {error && <Alert severity="error" action={<Button color="inherit" size="small" onClick={loadClassrooms}>Retry</Button>}>{error}</Alert>}
         {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}><CircularProgress size={26} /></Box>}
-        {!loading && discoverable.length === 0 && (
+        {!loading && membershipReady && discoverable.length === 0 && (
           <Card sx={{ width: '100%', border: '3px dashed var(--brutal-ink, #111)', boxSizing: 'border-box' }}>
             <CardContent><Typography sx={{ fontWeight: 850 }}>{query ? 'No classrooms match your search.' : 'There are no other active classrooms to join right now.'}</Typography></CardContent>
           </Card>

@@ -136,7 +136,7 @@ export default function RoleListPage({ mode }) {
                       {item.description && <Typography sx={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{String(item.description).replace(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):[^>]+-->/g, '').trim()}</Typography>}
                       {(!isTeacher || !task) && <AssignmentAttachments key={item.id} assignmentId={item.id} teacher={isTeacher} />}
                       {item.rating != null && <Chip label={'Rating: '+item.rating+'/10'} size="small" sx={{alignSelf:'flex-start'}} />}
-                      {!isTeacher && item.component_key && item.component_key !== 'general' && <Button component={Link} href={item.component_key === 'ear-training' ? '/ear-training' : '/dashboard/student#'+item.component_key}>Open practice component</Button>}
+                      {!isTeacher && item.component_key && item.component_key !== 'general' && <Button component={Link} href={item.component_key === 'ear-training' ? '/ear-training' : '/dashboard/student?section=practice#'+item.component_key}>Open practice component</Button>}
                       {item.teacher_feedback && <Alert severity="info">Teacher feedback: {item.teacher_feedback}</Alert>}
                       {task && isTeacher && item.practice_seconds != null && (
                         <Typography variant="body2">

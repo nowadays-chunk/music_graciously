@@ -1,14 +1,19 @@
 import React from 'react';
 import Link from 'next/link';
+import {useRouter} from 'next/router';
 import { Box, Button, Container, Stack, Typography } from '@mui/material';
 
 export default function PlatformShell({ title, subtitle, children, actions, userRole }) {
+  const router=useRouter();
   const dashboardHref = userRole === 'teacher' ? '/dashboard/teacher' : '/dashboard/student';
   const navItems = ['teacher', 'student'].includes(userRole) ? [
     { href: dashboardHref, label: 'Dashboard' },
     { href: '/assignments', label: 'Assignments' },
     { href: '/tasks', label: 'Tasks' },
-    { href: userRole === 'teacher' ? '/classrooms' : '/dashboard/student#discover-classrooms', label: 'Classrooms' },
+    { href: userRole === 'teacher' ? '/classrooms' : '/dashboard/student?section=classrooms', label: 'Classrooms' },
+    { href: dashboardHref+'?section=calendar', label: 'Lessons' },
+    { href: dashboardHref+'?section=messages', label: 'Messages' },
+    { href: dashboardHref+'?section=settings', label: 'Settings' },
     { href: '/transcriber', label: 'Transcriber' },
   ] : [];
 
@@ -27,7 +32,7 @@ export default function PlatformShell({ title, subtitle, children, actions, user
             </Box>
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, width: { xs: '100%', md: 'auto' }, '& > a': { flex: { xs: '1 1 auto', md: '0 0 auto' }, minWidth: { xs: 'calc(50% - 8px)', sm: 'auto' } } }}>
               {navItems.map((item) => (
-                <Button key={item.href} component={Link} href={item.href} variant="outlined" size="small" sx={{ bgcolor: 'white', border: '2px solid var(--brutal-ink, #111)', color: 'var(--brutal-ink, #111)', fontWeight: 900 }}>
+                <Button key={item.href} component={Link} href={item.href} variant="outlined" aria-current={router.asPath===item.href?'page':undefined} size="small" sx={{ bgcolor: 'white', border: '2px solid var(--brutal-ink, #111)', color: 'var(--brutal-ink, #111)', fontWeight: 900 }}>
                   {item.label}
                 </Button>
               ))}

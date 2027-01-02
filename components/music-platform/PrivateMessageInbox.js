@@ -43,7 +43,7 @@ export default function PrivateMessageInbox({ role, userId }) {
     try {
       await musicApi.post(base + '/' + selected, { body: draft.trim() });
       setDraft(''); setRefresh((n) => n + 1);
-    } catch { setError('Could not send message.'); }
+    } catch (e) { setError(typeof e?.response?.data?.detail==='string'?e.response.data.detail:(e.message||'Could not send message.')); }
     finally { setBusy(false); }
   }
   return <Card variant="outlined" sx={{ minWidth: 0 }}>

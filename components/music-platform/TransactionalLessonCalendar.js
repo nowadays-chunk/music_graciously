@@ -60,8 +60,8 @@ export default function TransactionalLessonCalendar({ role, userId, classrooms =
       const future = new Date(slot.starts_at).getTime() > Date.now();
       const mine = String(slot.student_id) === String(userId);
       return <Stack key={slot.id} spacing={1} sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 1 }}>
-        <Typography fontWeight={800}>{slot.classroom_name} · {new Date(slot.starts_at).toLocaleString()}</Typography>
-        <Typography variant="body2">{slot.status} · Ends {new Date(slot.ends_at).toLocaleString()}{mine ? ' · Your booking' : ''}</Typography>
+        <Typography fontWeight={800}>{slot.classroom_name} · {new Date(slot.starts_at).toLocaleString([], {year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'})}</Typography>
+        <Typography variant="body2">{slot.status} · Ends {new Date(slot.ends_at).toLocaleString([], {year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'})}{mine ? ' · Your booking' : ''}</Typography>
         {future && role === 'teacher' && slot.status === 'available' && <Button disabled={busy} onClick={() => { setEditing(slot.id); setClassroom(slot.classroom_id); setStart(''); setDuration(Math.round((new Date(slot.ends_at) - new Date(slot.starts_at)) / 60000)); }}>Reschedule using form above</Button>}
         {future && role === 'student' && slot.status === 'available' && slot.amount_minor == null && <Button disabled={busy} onClick={() => action('/' + slot.id + '/book')}>Book lesson</Button>}
         {slot.amount_minor != null && !paidLessonsEnabled && <Alert severity="info">Paid booking is not currently enabled. Please contact your teacher.</Alert>}

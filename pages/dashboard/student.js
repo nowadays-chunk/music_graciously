@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
+import Link from 'next/link';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import LearningSubscription from '../../components/music-platform/LearningSubscription';
@@ -19,13 +21,16 @@ import PracticeRecordingReview from '../../components/music-platform/PracticeRec
 import StudentClassroomDiscovery from '../../components/music-platform/StudentClassroomDiscovery';
 import TransactionalLessonCalendar from '../../components/music-platform/TransactionalLessonCalendar';
 import LessonCalendar from '../../components/music-platform/LessonCalendar';
-import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
+import { fetchStudentDashboard, musicApi } from '../../lib/musicGraciouslyApi';
 import useLearningReadiness from '../../lib/useLearningReadiness';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
 const EMPTY_DASHBOARD = { counts: {}, analytics: {}, classrooms: [], assignments: [], submissions: [], practiceSessions: [], messages: [], generationJobs: [], transcriptions: [] };
 
 export default function StudentDashboardPage() {
+  const router = useRouter();
+  const sections = [["overview","Overview"],["classrooms","Classrooms"],["assignments","Assignments"],["tasks","Tasks"],["practice","Practice"],["calendar","Lessons"],["messages","Messages"],["progress","Progress"],["tools","Music tools"],["settings","Settings"]];
+  const section = sections.some(([id]) => id === router.query.section) ? router.query.section : 'overview';
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('student');
   const readiness = useLearningReadiness(user?.id);
   const [dashboard, setDashboard] = useState(EMPTY_DASHBOARD);
@@ -39,7 +44,8 @@ export default function StudentDashboardPage() {
       const data = await fetchStudentDashboard(id);
       setDashboard({ ...EMPTY_DASHBOARD, ...data, counts: data?.counts || {}, analytics: data?.analytics || {}, classrooms: data?.classrooms || [] });
     } catch (err) {
-      setDashboardError(err?.response?.data?.detail || err.message || 'Dashboard data is temporarily unavailable. You can still use the workspace.');
+      setDashboardError(err?.response?.data?.detail || err.message || 'Dashboard data is temporarily unavailable.');
+      try {const {data}=await musicApi.get('/api/platform/classrooms/my-enrollments');setDashboard(old=>({...old,classrooms:data.classrooms||[],counts:{...old.counts,student_classrooms:(data.classrooms||[]).length}}));}catch {}
     } finally {
       setDashboardLoading(false);
     }
@@ -67,23 +73,24 @@ export default function StudentDashboardPage() {
           {dashboardError && <Alert severity="warning">{dashboardError} Dashboard cards remain available and will refresh when the backend responds.</Alert>}
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4} sx={{ width: '100%', minWidth: 0, mx: 'auto', '& > *': { minWidth: 0, maxWidth: '100%' } }}>
-            <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
-            {process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />}
-            {readiness.features.notification_preferences && <NotificationPreferences key={user.id} userId={user.id} />}
+            <Box component="nav" aria-label="Dashboard sections" sx={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:1,width:'100%'}}>{sections.map(([id,label])=><Button key={id} component={Link} href={id==='assignments'||id==='tasks'?'/'+id:'/dashboard/student?section='+id} variant={section===id?'contained':'outlined'} aria-current={section===id?'page':undefined} sx={{minHeight:44,flex:{xs:'1 1 125px',sm:'0 0 auto'}}}>{label}</Button>)}</Box>
+            {(section==='overview'||section==='classrooms') && <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
+            {section === 'settings' && (process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />)}
+            {section === 'settings' && (readiness.features.notification_preferences && <NotificationPreferences key={user.id} userId={user.id} />)}
             {readiness.checked && !readiness.features.private_messages && <Alert severity="info">Some new learning services are temporarily unavailable. Your existing classroom tools remain accessible.</Alert>}
-            <DashboardNotifications userId={user.id} role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
-            <StudentClassroomDiscovery userId={user.id} enrolledClassrooms={dashboard.classrooms} onJoined={() => loadDashboard(user.id)} />
-            {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <><TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} paidLessonsEnabled={process.env.NEXT_PUBLIC_LEARNING_PAID_LESSONS === 'true' && Boolean(readiness.features.paid_lessons)} /><LessonCalendar readOnly role="student" userId={user.id} classrooms={dashboard.classrooms} /></> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />}
-            {readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="student" userId={user.id} />}
-            <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
-            <DashboardWorkspace role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
-            <Box id="instrument-studio" sx={{minWidth:0,scrollMarginTop:24}}><InstrumentLearningStudio role="student" userId={user.id} /></Box>
-            <Box id="theory-trainer" sx={{minWidth:0,scrollMarginTop:24}}><GuitarTheoryTrainer /></Box>
-            <Box id="audio-analysis" sx={{minWidth:0,scrollMarginTop:24}}><GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} /></Box>
-            <LearningProgressPanel role="student" progress={dashboard.learningProgress} />
-            <AdaptiveLearningCoach role="student" dashboard={dashboard} />
-            <AIGuitarTutor role="student" />
-            <Box id="practice-recording" sx={{minWidth:0,scrollMarginTop:24}}><PracticeRecordingReview userId={user.id} /></Box>
+            {section === 'overview' && <DashboardNotifications userId={user.id} role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />}
+            {section === 'classrooms' && <StudentClassroomDiscovery userId={user.id} enrolledClassrooms={dashboard.classrooms} onJoined={() => loadDashboard(user.id)} />}
+            {section === 'calendar' && (process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <><TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} paidLessonsEnabled={process.env.NEXT_PUBLIC_LEARNING_PAID_LESSONS === 'true' && Boolean(readiness.features.paid_lessons)} /><LessonCalendar readOnly role="student" userId={user.id} classrooms={dashboard.classrooms} /></> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />)}
+            {section === 'messages' && (readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="student" userId={user.id} />)}
+            {section === 'messages' && <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />}
+{['practice','tools'].includes(section) && <DashboardWorkspace section={section} role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />}
+            {section === 'practice' && <Box id="instrument-studio" sx={{minWidth:0,scrollMarginTop:24}}><InstrumentLearningStudio role="student" userId={user.id} /></Box>}
+            {section === 'practice' && <Box id="theory-trainer" sx={{minWidth:0,scrollMarginTop:24}}><GuitarTheoryTrainer /></Box>}
+            {section === 'practice' && <Box id="audio-analysis" sx={{minWidth:0,scrollMarginTop:24}}><GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} /></Box>}
+            {section === 'progress' && <LearningProgressPanel role="student" progress={dashboard.learningProgress} />}
+            {section === 'progress' && <AdaptiveLearningCoach role="student" dashboard={dashboard} />}
+            {section === 'practice' && <AIGuitarTutor role="student" />}
+            {section === 'practice' && <Box id="practice-recording" sx={{minWidth:0,scrollMarginTop:24}}><PracticeRecordingReview userId={user.id} /></Box>}
 
           </Stack>}
         </Stack>
