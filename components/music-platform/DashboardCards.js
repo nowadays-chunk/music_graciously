@@ -3,10 +3,10 @@ import { Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
 
 export function StatCard({ label, value, helper }) {
   return (
-    <Card sx={{ border: '4px solid var(--brutal-ink, #111)', boxShadow: '8px 8px 0 var(--brutal-ink, #111)', bgcolor: 'white', height: '100%' }}>
-      <CardContent>
+    <Card sx={{ border: { xs: '3px solid var(--brutal-ink, #111)', sm: '4px solid var(--brutal-ink, #111)' }, boxShadow: { xs: '4px 4px 0 var(--brutal-ink, #111)', sm: '8px 8px 0 var(--brutal-ink, #111)' }, bgcolor: 'white', height: '100%', minWidth: 0 }}>
+      <CardContent sx={{ p: { xs: 2, sm: 2.5 }, '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
         <Typography variant="overline" sx={{ fontWeight: 950, color: 'var(--brutal-ink, #111)' }}>{label}</Typography>
-        <Typography variant="h3" sx={{ fontWeight: 950, lineHeight: 1, my: 1 }}>{value ?? 0}</Typography>
+        <Typography variant="h3" sx={{ fontSize: { xs: '2rem', sm: '2.6rem' }, fontWeight: 950, lineHeight: 1, my: 1, overflowWrap: 'anywhere' }}>{value ?? 0}</Typography>
         {helper && <Typography sx={{ fontWeight: 800, color: 'text.secondary' }}>{helper}</Typography>}
       </CardContent>
     </Card>
@@ -49,7 +49,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
     <Stack spacing={4}>
       <Grid container spacing={3}>
         {stats.map((stat) => (
-          <Grid item xs={12} sm={6} md={3} key={stat.label}>
+          <Grid item xs={6} sm={6} md={3} key={stat.label}>
             <StatCard label={stat.label} value={stat.value} helper={stat.helper} />
           </Grid>
         ))}
