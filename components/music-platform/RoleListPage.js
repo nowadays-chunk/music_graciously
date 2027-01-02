@@ -17,15 +17,17 @@ import Link from 'next/link';
 import PlatformShell from './PlatformShell';
 import PerformancePlayback from './PerformancePlayback';
 import AssignmentAssessment from './AssignmentAssessment';
+import LearningRecordActions from './LearningRecordActions';
 import TeacherAssessmentReview from './TeacherAssessmentReview';
 import TeacherLessonPlanner from './TeacherLessonPlanner';
 import AssignmentAttachments from './AssignmentAttachments';
 import { submitAssignment } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
-function pageContent(mode, role, dashboard) {
+function pageContent(mode, role, dashboard, resource) {
   const assignments = dashboard?.assignments || [];
-  if (mode === 'assignments') return assignments;
+  if (mode === 'assignments') return role==='teacher'?assignments.filter(a=>a.work_type!=='task'):assignments;
+  if (role==='teacher' && resource==='library') return assignments.filter(a=>a.work_type==='task');
   if (role === 'teacher') {
     return (dashboard?.submissions || []).filter((submission) => submission.status === 'submitted');
   }
@@ -59,11 +61,11 @@ export function RoleListSection({ mode, resource, user, dashboard, loading, onRe
   }
   const router=useRouter();
   const lessonFilter=typeof router.query.lesson==='string'?router.query.lesson:'';
-  const items = pageContent(mode, role, dashboard).filter(item=>!lessonFilter||String(item.lesson_id)===lessonFilter);
+  const items = pageContent(mode, role, dashboard, resource).filter(item=>!lessonFilter||String(item.lesson_id)===lessonFilter);
   const isTasksPage = mode === 'tasks';
   const creationOnly=isTeacher&&resource==='create';
   const showPlanner=isTeacher&&(!resource||resource==='create'||Boolean(lessonFilter));
-  const title = creationOnly ? (isTasksPage?'Create task':'Create assignment') : isTasksPage ? (isTeacher?'Review queue':'To do') : (isTeacher?'Published assignments':'Assignments');
+  const title = creationOnly ? (isTasksPage?'Create task':'Create assignment') : isTasksPage ? (isTeacher?(resource==='library'?'Manage tasks':'Review queue'):'To do') : (isTeacher?'Published assignments':'Assignments');
   const subtitle = isTasksPage
     ? (isTeacher ? 'Review student submissions that need your attention.' : 'Keep track of assignments you still need to submit.')
     : (isTeacher ? 'Manage the assignments published to your classrooms.' : 'View assignments from your enrolled classrooms.');
@@ -83,7 +85,7 @@ export function RoleListSection({ mode, resource, user, dashboard, loading, onRe
           {showPlanner && user && <TeacherLessonPlanner key={mode} initialWorkType={mode==='tasks'?'task':'exercise'} initialLessonId={lessonFilter} teacherId={user.id} classrooms={dashboard.classrooms||[]} onRefresh={onRefresh} />}
           {!creationOnly && (!loading || items.length>0) && (
             items.length ? items.map((item) => {
-              const task = isTasksPage;
+              const task = isTasksPage && !(isTeacher&&resource==='library');
               const name = task && isTeacher
                 ? `${item.student_name || 'Student'} · ${item.assignment_title || 'Assignment'}`
                 : item.title || item.assignment_title || 'Assignment';
@@ -109,6 +111,7 @@ export function RoleListSection({ mode, resource, user, dashboard, loading, onRe
                       </Stack>
                       {item.description && <Typography sx={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{String(item.description).replace(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):[^>]+-->/g, '').trim()}</Typography>}
                       {((isTeacher&&!task)||(!isTeacher&&(item.attachment_count==null||Number(item.attachment_count)>0))) && <AssignmentAttachments key={item.id} assignmentId={item.id} teacher={isTeacher} />}
+                      {isTeacher&&!task&&item.status!=='archived'&&<LearningRecordActions record={item} kind="assignment" onRefresh={onRefresh}/>}
                       {item.rating != null && <Chip label={'Rating: '+item.rating+'/10'} size="small" sx={{alignSelf:'flex-start'}} />}
                       {!isTeacher && !item.assessment_kind && item.component_key && item.component_key !== 'general' && <Button component={Link} href={item.component_key === 'ear-training' ? '/ear-training' : '/dashboard/student?section=practice&resource='+item.component_key}>Open practice component</Button>}
                       {item.teacher_feedback && <Alert severity="info">Teacher feedback: {item.teacher_feedback}</Alert>}
