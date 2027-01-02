@@ -7,22 +7,24 @@ import DashboardWorkspace from '../../components/music-platform/DashboardWorkspa
 import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
+const EMPTY_DASHBOARD = { counts: {}, analytics: {}, classrooms: [], assignments: [], submissions: [], practiceSessions: [], messages: [], generationJobs: [], transcriptions: [] };
+
 export default function StudentDashboardPage() {
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('student');
-  const [dashboard, setDashboard] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [dashboard, setDashboard] = useState(EMPTY_DASHBOARD);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [dashboardError, setDashboardError] = useState('');
 
   const loadDashboard = useCallback(async (id) => {
-    setLoading(true);
-    setError('');
+    setDashboardLoading(true);
+    setDashboardError('');
     try {
       const data = await fetchStudentDashboard(id);
-      setDashboard(data);
+      setDashboard({ ...EMPTY_DASHBOARD, ...data, counts: data?.counts || {}, analytics: data?.analytics || {}, classrooms: data?.classrooms || [] });
     } catch (err) {
-      setError(err?.response?.data?.detail || err.message || 'Unable to load student dashboard.');
+      setDashboardError(err?.response?.data?.detail || err.message || 'Dashboard data is temporarily unavailable. You can still use the workspace.');
     } finally {
-      setLoading(false);
+      setDashboardLoading(false);
     }
   }, []);
 
@@ -32,26 +34,17 @@ export default function StudentDashboardPage() {
 
   return (
     <>
-      <Head>
-        <title>Student Dashboard | Music Graciously</title>
-      </Head>
-      <PlatformShell
-        userRole="student"
-        title="Student Dashboard"
-        subtitle="Track assigned exercises, practice time, AI transcription feedback, class messages, and progress."
-      >
+      <Head><title>Student Dashboard | Music Graciously</title></Head>
+      <PlatformShell userRole="student" title="Student Dashboard" subtitle="Track assigned exercises, practice time, AI transcription feedback, class messages, and progress.">
         <Stack spacing={3}>
-          {authLoading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
-          {authError && <Alert severity="error" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
-          {error && <Alert severity="error">{error}</Alert>}
-          {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>}
-          {dashboard && user && !authLoading && (
-            <Stack spacing={4}>
-              <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
-              <DashboardWorkspace role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
-            </Stack>
-          )}
-          {!dashboard && !loading && !authLoading && !authError && !error && <Alert severity="info">Loading your student workspace...</Alert>}
+          {authLoading && !user && <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>}
+          {authError && <Alert severity="warning" action={<Button color="inherit" onClick={retry}>Retry</Button>}>{authError}</Alert>}
+          {dashboardError && <Alert severity="warning">{dashboardError} Dashboard cards remain available and will refresh when the backend responds.</Alert>}
+          {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
+          {user && <Stack spacing={4}>
+            <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
+            <DashboardWorkspace role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
+          </Stack>}
         </Stack>
       </PlatformShell>
     </>
