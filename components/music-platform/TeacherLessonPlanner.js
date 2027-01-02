@@ -10,7 +10,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
   const [description, setDescription] = useState('');
   const [dueAt, setDueAt] = useState('');
   const [maxGrade, setMaxGrade] = useState(20);
-  const [exerciseNotes, setExerciseNotes] = useState('E2, A2, D3, G3');
+  const [exerciseNotes, setExerciseNotes] = useState('C4, D4, E4, G4');
   const [instrument, setInstrument] = useState('guitar');
   const [exerciseType, setExerciseType] = useState('scale');
   const [exerciseTempo, setExerciseTempo] = useState(90);
@@ -46,7 +46,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
       setDescription('');
       setDueAt('');
       setMaxGrade(20);
-      setExerciseNotes('E2, A2, D3, G3');
+      setExerciseNotes('C4, D4, E4, G4');
       setInstrument('guitar');
       setExerciseType('scale');
       setExerciseTempo(90);
