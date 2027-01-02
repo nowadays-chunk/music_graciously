@@ -374,6 +374,15 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
         {!isTeacher && (
           <>
             <Grid item xs={12}>
+              <FieldCard title="My classrooms">
+                {(dashboard.classrooms || []).length === 0 && <Typography>You have not joined a classroom yet.</Typography>}
+                {(dashboard.classrooms || []).map((classroom) => (
+                  <Stack key={classroom.id} spacing={0.25} sx={{ borderTop: '1px solid #ddd', pt: 1 }}>
+                    <Typography sx={{ fontWeight: 900 }}>{classroom.name}</Typography>
+                    <Typography variant="caption">{classroom.instrument || 'All instruments'} · {classroom.status}</Typography>
+                  </Stack>
+                ))}
+              </FieldCard>
               <FieldCard title="Released classrooms">
                 <Typography variant="body2">Join a classroom released by a teacher. Newly released classes are loaded from the API without refreshing the page.</Typography>
                 {availableClassrooms.length === 0 && <Typography>No new released classrooms available right now.</Typography>}
