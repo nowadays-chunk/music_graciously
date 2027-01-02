@@ -12,7 +12,7 @@ function readMeta(message) {
 
 function formatDate(value) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString([], { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZoneName:'short' });
 }
 
 export default function LessonCalendar({ role, userId, classrooms = [], readOnly = false }) {
@@ -187,7 +187,7 @@ export default function LessonCalendar({ role, userId, classrooms = [], readOnly
               <Stack key={slot.id} spacing={1.2} sx={{ p: 2, border: '1px solid #ddd', borderRadius: 2, minWidth: 0 }}>
                 <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}>
                   <div>
-                    <Typography fontWeight={950}>{formatDate(slot.starts_at)}</Typography>
+                    <Typography fontWeight={950}>{formatDate(slot.starts_at)} — {formatDate(new Date(new Date(slot.starts_at).getTime()+slot.duration_minutes*60000))}</Typography>
                     <Typography variant="body2" color="text.secondary">{slot.classroom_name} · {slot.duration_minutes} minutes</Typography>
                   </div>
                   <Chip size="small" color={confirmed ? 'success' : 'default'} label={slot.cancelled ? 'Cancelled' : confirmed ? 'Booked' : expired ? 'Past' : 'Available'} />
