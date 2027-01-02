@@ -1,19 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Chip, FormControl, InputLabel, MenuItem, Paper, Select, Stack, Typography } from '@mui/material';
-import { Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow';
+import { Formatter, Renderer, Stave, StaveNote, StaveConnector, Voice } from 'vexflow';
 
 const INSTRUMENTS = [
-  { id: 'guitar', label: 'Guitar', clef: 'treble', octaveNote: 'Concert-pitch notation' },
-  { id: 'piano', label: 'Piano', clef: 'treble', octaveNote: 'Treble staff' },
-  { id: 'violin', label: 'Violin', clef: 'treble', octaveNote: 'Concert-pitch notation' },
-  { id: 'bass', label: 'Bass', clef: 'bass', octaveNote: 'Bass staff' },
-  { id: 'trumpet', label: 'Trumpet', clef: 'treble', octaveNote: 'Concert-pitch targets' },
-  { id: 'saxophone', label: 'Saxophone', clef: 'treble', octaveNote: 'Concert-pitch targets' },
-  { id: 'ukulele', label: 'Ukulele', clef: 'treble', octaveNote: 'Concert-pitch notation' },
-  { id: 'double-bass', label: 'Double Bass', clef: 'bass', octaveNote: 'Bass staff' },
+  { id: 'guitar', label: 'Guitar', clef: 'treble', shift: 12, octaveNote: 'Written one octave above sounding pitch' },
+  { id: 'piano', label: 'Piano', clef: 'grand', shift: 0, octaveNote: 'Grand staff · concert pitch' },
+  { id: 'violin', label: 'Violin', clef: 'treble', shift: 0, octaveNote: 'Concert pitch' },
+  { id: 'bass', label: 'Bass', clef: 'bass', shift: 12, octaveNote: 'Written one octave above sounding pitch' },
+  { id: 'trumpet', label: 'Trumpet in B♭', clef: 'treble', shift: 2, octaveNote: 'Written a major second above concert pitch' },
+  { id: 'saxophone', label: 'Alto saxophone in E♭', clef: 'treble', shift: 9, octaveNote: 'Written a major sixth above concert pitch' },
+  { id: 'ukulele', label: 'Ukulele', clef: 'treble', shift: 12, octaveNote: 'Written one octave above sounding pitch' },
+  { id: 'double-bass', label: 'Double Bass', clef: 'bass', shift: 12, octaveNote: 'Written one octave above sounding pitch' },
 ];
-const NATURAL_NOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
-const NOTE_CHOICES = NATURAL_NOTES;
+const NOTE_CHOICES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const STAFF_SEQUENCE = {
   treble: [
     { letter: 'C', octave: 4 }, { letter: 'D', octave: 4 }, { letter: 'E', octave: 4 },
@@ -34,22 +33,49 @@ const RHYTHMS = [
   { label: 'Two half notes', durations: ['h', 'h'], beats: [2, 2] },
   { label: 'Quarter, two eighths, quarter, quarter', durations: ['q', '8', '8', 'q', 'q'], beats: [1, 0.5, 0.5, 1, 1] },
 ];
+const NATURAL_SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const randomItem = (items) => items[Math.floor(Math.random() * items.length)];
-const createExercise = (clef) => {
+const midiFor = (note) => (note.octave + 1) * 12 + NATURAL_SEMITONES[note.letter];
+const noteFromMidi = (midi) => {
+  const name = NOTE_CHOICES[((midi % 12) + 12) % 12];
+  const octave = Math.floor(midi / 12) - 1;
+  return { midi, name, octave, key: name.toLowerCase() + '/' + octave, label: name + octave };
+};
+const createExercise = (instrument) => {
   const rhythm = randomItem(RHYTHMS);
-  const range = STAFF_SEQUENCE[clef];
-  const notes = rhythm.durations.map(() => randomItem(range));
-  return { rhythm, notes, answer: notes[0].letter };
+  const range = instrument.clef === 'grand'
+    ? [...STAFF_SEQUENCE.bass, ...STAFF_SEQUENCE.treble]
+    : STAFF_SEQUENCE[instrument.clef];
+  const notes = rhythm.durations.map(() => {
+    const concert = randomItem(range);
+    const concertMidi = midiFor(concert);
+    const written = noteFromMidi(concertMidi + instrument.shift);
+    return {
+      ...concert,
+      concertMidi,
+      concertLabel: concert.letter + concert.octave,
+      written,
+      staff: instrument.clef === 'grand' ? (written.midi < 60 ? 'bass' : 'treble') : instrument.clef,
+    };
+  });
+  return { rhythm, notes, answer: notes[0].written.name };
 };
-const frequencyFor = ({ letter, octave }) => {
-  const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  const midi = (octave + 1) * 12 + semitones[letter];
-  return 440 * Math.pow(2, (midi - 69) / 12);
-};
+const frequencyFor = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+const restDuration = (duration) => duration + 'r';
+
+function makeTickables(notes, durations, staff) {
+  return notes.map((note, index) => {
+    const duration = durations[index];
+    if (note.staff === staff) {
+      return new StaveNote({ clef: staff, keys: [note.written.key], duration });
+    }
+    return new StaveNote({ clef: staff, keys: [staff === 'bass' ? 'b/3' : 'b/4'], duration: restDuration(duration) });
+  });
+}
 
 export default function SightReadingStudio() {
   const [instrumentId, setInstrumentId] = useState('guitar');
-  const [exercise, setExercise] = useState(() => createExercise('treble'));
+  const [exercise, setExercise] = useState(() => createExercise(INSTRUMENTS[0]));
   const [selectedNote, setSelectedNote] = useState('');
   const [result, setResult] = useState(null);
   const [score, setScore] = useState({ correct: 0, attempted: 0 });
@@ -61,33 +87,52 @@ export default function SightReadingStudio() {
     if (!notationRef.current) return undefined;
     notationRef.current.innerHTML = '';
     try {
+      const isGrand = instrument.clef === 'grand';
+      const height = isGrand ? 350 : 220;
       const renderer = new Renderer(notationRef.current, Renderer.Backends.SVG);
-      renderer.resize(720, 210);
+      renderer.resize(760, height);
       const context = renderer.getContext();
-      const stave = new Stave(18, 38, 680);
-      stave.addClef(instrument.clef).addTimeSignature('4/4');
-      stave.setContext(context).draw();
-      const tickables = exercise.notes.map((note, index) => {
-        const duration = exercise.rhythm.durations[index];
-        return new StaveNote({
+      if (isGrand) {
+        const trebleStave = new Stave(38, 22, 690);
+        const bassStave = new Stave(38, 172, 690);
+        trebleStave.addClef('treble').addTimeSignature('4/4');
+        bassStave.addClef('bass');
+        trebleStave.setContext(context).draw();
+        bassStave.setContext(context).draw();
+        new StaveConnector(bassStave, trebleStave).setType(StaveConnector.type.BRACE).setContext(context).draw();
+        new StaveConnector(bassStave, trebleStave).setType(StaveConnector.type.SINGLE_LEFT).setContext(context).draw();
+        const trebleVoice = new Voice({ num_beats: 4, beat_value: 4 });
+        const bassVoice = new Voice({ num_beats: 4, beat_value: 4 });
+        trebleVoice.setStrict(false);
+        bassVoice.setStrict(false);
+        trebleVoice.addTickables(makeTickables(exercise.notes, exercise.rhythm.durations, 'treble'));
+        bassVoice.addTickables(makeTickables(exercise.notes, exercise.rhythm.durations, 'bass'));
+        new Formatter().joinVoices([trebleVoice, bassVoice]).format([trebleVoice, bassVoice], 560);
+        trebleVoice.draw(context, trebleStave);
+        bassVoice.draw(context, bassStave);
+      } else {
+        const stave = new Stave(18, 38, 720);
+        stave.addClef(instrument.clef).addTimeSignature('4/4');
+        stave.setContext(context).draw();
+        const tickables = exercise.notes.map((note, index) => new StaveNote({
           clef: instrument.clef,
-          keys: [`${note.letter.toLowerCase()}/${note.octave}`],
-          duration,
-        });
-      });
-      const voice = new Voice({ num_beats: 4, beat_value: 4 });
-      voice.setStrict(false);
-      voice.addTickables(tickables);
-      new Formatter().joinVoices([voice]).format([voice], 560);
-      voice.draw(context, stave);
+          keys: [note.written.key],
+          duration: exercise.rhythm.durations[index],
+        }));
+        const voice = new Voice({ num_beats: 4, beat_value: 4 });
+        voice.setStrict(false);
+        voice.addTickables(tickables);
+        new Formatter().joinVoices([voice]).format([voice], 600);
+        voice.draw(context, stave);
+      }
     } catch (error) {
       notationRef.current.textContent = 'Notation could not be rendered in this browser.';
     }
     return undefined;
-  }, [exercise, instrument.clef]);
+  }, [exercise, instrument]);
 
   function newExercise() {
-    setExercise(createExercise(instrument.clef));
+    setExercise(createExercise(instrument));
     setSelectedNote('');
     setResult(null);
   }
@@ -95,7 +140,7 @@ export default function SightReadingStudio() {
   function changeInstrument(nextId) {
     const nextInstrument = INSTRUMENTS.find((item) => item.id === nextId) || INSTRUMENTS[0];
     setInstrumentId(nextId);
-    setExercise(createExercise(nextInstrument.clef));
+    setExercise(createExercise(nextInstrument));
     setSelectedNote('');
     setResult(null);
   }
@@ -117,7 +162,7 @@ export default function SightReadingStudio() {
         const oscillator = audio.createOscillator();
         const gain = audio.createGain();
         oscillator.type = 'triangle';
-        oscillator.frequency.setValueAtTime(frequencyFor(note), cursor);
+        oscillator.frequency.setValueAtTime(frequencyFor(note.concertMidi), cursor);
         gain.gain.setValueAtTime(0.0001, cursor);
         gain.gain.exponentialRampToValueAtTime(0.12, cursor + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0001, cursor + duration * 0.82);
@@ -144,8 +189,8 @@ export default function SightReadingStudio() {
     setResult({
       correct,
       message: correct
-        ? 'Correct — you identified the first note.'
-        : `Not quite. The first note is ${exercise.answer}.`,
+        ? 'Correct — you identified the first written note.'
+        : 'Not quite. The first written note is ' + exercise.answer + '.',
     });
   }
 
@@ -155,7 +200,7 @@ export default function SightReadingStudio() {
         <Box>
           <Typography variant="overline" fontWeight={900} letterSpacing={1.5} color="primary">MUSIC READING LAB</Typography>
           <Typography variant="h3" fontWeight={950} sx={{ fontSize: { xs: '2rem', sm: '2.7rem' } }}>Sight-reading studio</Typography>
-          <Typography color="text.secondary">Read a short phrase, identify its first note, and listen to the rhythm.</Typography>
+          <Typography color="text.secondary">Read the written part, identify its first note, and listen to the sounding pitch and rhythm.</Typography>
         </Box>
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} justifyContent="space-between">
@@ -166,24 +211,24 @@ export default function SightReadingStudio() {
               </Select>
             </FormControl>
             <Stack direction="row" spacing={1} flexWrap="wrap">
-              <Chip label={instrument.clef === 'bass' ? 'Bass clef' : 'Treble clef'} />
+              <Chip label={instrument.clef === 'grand' ? 'Grand staff' : instrument.clef === 'bass' ? 'Bass clef' : 'Treble clef'} />
               <Chip label={instrument.octaveNote} />
               <Chip label={`Score: ${score.correct}/${score.attempted}`} color="primary" />
             </Stack>
           </Stack>
         </Paper>
         <Paper variant="outlined" sx={{ p: { xs: 1, sm: 2 }, overflowX: 'auto' }}>
-          <Typography variant="h6" fontWeight={900}>Read the phrase</Typography>
+          <Typography variant="h6" fontWeight={900}>Read the written phrase</Typography>
           <Typography variant="body2" color="text.secondary">{exercise.rhythm.label} · 4/4 time</Typography>
-          <Box ref={notationRef} sx={{ minWidth: 700, minHeight: 210, '& svg': { maxWidth: '100%', height: 'auto' } }} />
+          <Box ref={notationRef} sx={{ minWidth: 760, minHeight: instrument.clef === 'grand' ? 350 : 220, '& svg': { maxWidth: '100%', height: 'auto' } }} />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <Button variant="contained" onClick={playSequence} disabled={playing}>{playing ? 'Playing…' : 'Play phrase'}</Button>
+            <Button variant="contained" onClick={playSequence} disabled={playing}>{playing ? 'Playing…' : 'Play sounding phrase'}</Button>
             <Button variant="outlined" onClick={newExercise}>New phrase</Button>
           </Stack>
         </Paper>
         <Paper variant="outlined" sx={{ p: 2 }}>
-          <Typography variant="h6" fontWeight={900}>Which note starts the phrase?</Typography>
-          <Typography variant="body2" color="text.secondary">Choose the note name shown by the first notehead on the staff.</Typography>
+          <Typography variant="h6" fontWeight={900}>Which written note starts the phrase?</Typography>
+          <Typography variant="body2" color="text.secondary">Choose the written note name shown by the first notehead.</Typography>
           <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 2 }}>
             {NOTE_CHOICES.map((note) => (
               <Button key={note} variant={selectedNote === note ? 'contained' : 'outlined'} onClick={() => { setSelectedNote(note); setResult(null); }} sx={{ minWidth: 48 }}>{note}</Button>
@@ -196,7 +241,7 @@ export default function SightReadingStudio() {
           {result && <Alert severity={result.correct ? 'success' : 'info'} sx={{ mt: 2 }}>{result.message}</Alert>}
         </Paper>
         <Alert severity="info">
-          Transposing instruments (trumpet and saxophone) are displayed in concert pitch for this exercise. Guitar, ukulele and double bass octave-transposing written notation is not applied yet. Piano currently uses a single treble staff; grand-staff reading is a follow-up improvement.
+          Transposition defaults: B♭ trumpet + major second, alto E♭ saxophone + major sixth, and guitar, bass, ukulele and double bass + octave. Saxophone is specified as alto saxophone; other saxophone models use different transpositions.
         </Alert>
       </Stack>
     </Box>
