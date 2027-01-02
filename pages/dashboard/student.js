@@ -21,7 +21,7 @@ import PracticeRecordingReview from '../../components/music-platform/PracticeRec
 import StudentClassroomDiscovery from '../../components/music-platform/StudentClassroomDiscovery';
 import TransactionalLessonCalendar from '../../components/music-platform/TransactionalLessonCalendar';
 import LessonCalendar from '../../components/music-platform/LessonCalendar';
-import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
+import { fetchStudentDashboard, musicApi } from '../../lib/musicGraciouslyApi';
 import useLearningReadiness from '../../lib/useLearningReadiness';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
@@ -44,7 +44,8 @@ export default function StudentDashboardPage() {
       const data = await fetchStudentDashboard(id);
       setDashboard({ ...EMPTY_DASHBOARD, ...data, counts: data?.counts || {}, analytics: data?.analytics || {}, classrooms: data?.classrooms || [] });
     } catch (err) {
-      setDashboardError(err?.response?.data?.detail || err.message || 'Dashboard data is temporarily unavailable. You can still use the workspace.');
+      setDashboardError(err?.response?.data?.detail || err.message || 'Dashboard data is temporarily unavailable.');
+      try {const {data}=await musicApi.get('/api/platform/classrooms/my-enrollments');setDashboard(old=>({...old,classrooms:data.classrooms||[],counts:{...old.counts,student_classrooms:(data.classrooms||[]).length}}));}catch {}
     } finally {
       setDashboardLoading(false);
     }
