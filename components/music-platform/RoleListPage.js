@@ -29,7 +29,7 @@ function pageContent(mode, role, dashboard) {
 
 export default function RoleListPage({ mode }) {
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser();
-  const [dashboard, setDashboard] = useState(null);
+  const [dashboard, setDashboard] = useState({ assignments: [], submissions: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const role = user?.role;
@@ -77,7 +77,7 @@ export default function RoleListPage({ mode }) {
           {user && !['teacher', 'student'].includes(role) && (
             <Alert severity="info">Learning workspaces are available to student and teacher accounts.</Alert>
           )}
-          {dashboard && !loading && (
+          {!loading && (
             items.length ? items.map((item) => {
               const task = isTasksPage;
               const name = task && isTeacher
@@ -109,7 +109,7 @@ export default function RoleListPage({ mode }) {
               );
             }) : <Alert severity="info">{isTasksPage ? 'You have no outstanding tasks.' : 'No assignments yet.'}</Alert>
           )}
-          {!authLoading && !authError && !dashboard && !loading && !error && user && ['teacher', 'student'].includes(role) && (
+          {!authLoading && !user && !error && ['teacher', 'student'].includes(role) && (
             <Alert severity="info">Loading your {title.toLowerCase()}...</Alert>
           )}
           {dashboard && (
