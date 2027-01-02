@@ -73,7 +73,7 @@ export default function TeacherDashboardPage() {
             <InstrumentLearningStudio role="teacher" userId={user.id} />
             <GuitarTheoryTrainer />
             <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />
-            {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <TransactionalLessonCalendar key={user.id} role="teacher" userId={user.id} classrooms={dashboard.classrooms} /> : <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />}
+            {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <><TransactionalLessonCalendar key={user.id} role="teacher" userId={user.id} classrooms={dashboard.classrooms} paidLessonsEnabled={process.env.NEXT_PUBLIC_LEARNING_PAID_LESSONS === 'true' && Boolean(readiness.features.paid_lessons)} /><LessonCalendar readOnly role="teacher" userId={user.id} classrooms={dashboard.classrooms} /></> : <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />}
             {readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="teacher" userId={user.id} />}
             <ClassroomMessageCenter role="teacher" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <LearningProgressPanel role="teacher" progress={dashboard.learningProgress} />

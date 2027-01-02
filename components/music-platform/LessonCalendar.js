@@ -15,7 +15,7 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-export default function LessonCalendar({ role, userId, classrooms = [] }) {
+export default function LessonCalendar({ role, userId, classrooms = [], readOnly = false }) {
   const [selectedClassroom, setSelectedClassroom] = useState('');
   const [startsAt, setStartsAt] = useState('');
   const [duration, setDuration] = useState(30);
@@ -158,14 +158,14 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
           <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={1}>
             <div>
               <Typography variant="overline" fontWeight={900}>LESSON SCHEDULING</Typography>
-              <Typography variant="h5" fontWeight={950}>Lesson calendar</Typography>
-              <Typography variant="body2" color="text.secondary">Publish available lesson times and manage booking requests inside your classrooms.</Typography>
+              <Typography variant="h5" fontWeight={950}>{readOnly ? "Historical lesson requests (read-only)" : "Lesson calendar"}</Typography>
+              <Typography variant="body2" color="text.secondary">{readOnly ? "Previous requests and decisions remain visible. New reservations use the direct booking calendar above." : "Publish available lesson times and manage booking requests inside your classrooms."}</Typography>
             </div>
             <Button variant="outlined" onClick={load} disabled={loading}>Refresh</Button>
           </Stack>
           {error && <Alert severity="error">{error}</Alert>}
           {notice && <Alert severity="success">{notice}</Alert>}
-          {isTeacher && (
+          {isTeacher && !readOnly && (
             <Stack component="form" onSubmit={publishSlot} spacing={1.5} sx={{ p: 2, border: '1px solid #ddd', borderRadius: 2 }}>
               <Typography fontWeight={900}>Publish an available lesson</Typography>
               <TextField select label="Classroom" value={selectedClassroom} onChange={(event) => setSelectedClassroom(event.target.value)} required fullWidth>
@@ -178,7 +178,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
             </Stack>
           )}
           {loading && <Typography color="text.secondary">Loading lesson calendar…</Typography>}
-          {!loading && events.length === 0 && <Alert severity="info">{isTeacher ? 'No lesson times published yet. Add your first available time above.' : 'No lesson times are available in your classrooms yet.'}</Alert>}
+          {!loading && events.length === 0 && <Alert severity="info">{readOnly ? "No historical lesson requests." : isTeacher ? 'No lesson times published yet. Add your first available time above.' : 'No lesson times are available in your classrooms yet.'}</Alert>}
           {events.map((slot) => {
             const expired = new Date(slot.starts_at).getTime() <= Date.now();
             const myRequest = slot.requests.find((request) => String(readMeta(request).student_id) === String(userId));
@@ -194,7 +194,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
                 </Stack>
                 {slot.cancelled ? <Alert severity="info">This lesson has been cancelled.</Alert> : isTeacher ? (
                   <Stack spacing={1}>
-                    {!expired && String(slot.sender_id) === String(userId) && <Button color="error" variant="outlined" disabled={saving || loading} onClick={() => cancelSlot(slot)}>Cancel lesson</Button>}
+                    {!readOnly && !expired && String(slot.sender_id) === String(userId) && <Button color="error" variant="outlined" disabled={saving || loading} onClick={() => cancelSlot(slot)}>Cancel lesson</Button>}
                     <Typography variant="subtitle2" fontWeight={900}>Booking requests ({slot.requests.length})</Typography>
                     {slot.requests.length === 0 && <Typography variant="body2" color="text.secondary">No student requests yet.</Typography>}
                     {slot.requests.map((request) => {
@@ -202,7 +202,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
                       return (
                         <Stack key={request.id} direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between" spacing={1}>
                           <Typography variant="body2">Student {String(readMeta(request).student_id || '').slice(0, 8)} · {decision.status || 'Awaiting response'}</Typography>
-                          {!decision.status && (
+                          {!readOnly && !decision.status && (
                             <Stack direction="row" spacing={1}>
                               <Button size="small" variant="contained" disabled={saving || loading || expired || Boolean(confirmed)} onClick={() => decideRequest(slot, request, 'confirmed')}>Confirm</Button>
                               <Button size="small" variant="outlined" disabled={saving} onClick={() => decideRequest(slot, request, 'declined')}>Decline</Button>
@@ -216,7 +216,7 @@ export default function LessonCalendar({ role, userId, classrooms = [] }) {
                 ) : (
                   <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between" spacing={1}>
                     <Typography variant="body2">{myRequest ? (readMeta(myRequest.decision).status === 'confirmed' ? 'Your lesson is confirmed.' : readMeta(myRequest.decision).status === 'declined' ? 'Your request was declined.' : 'Your request is awaiting teacher confirmation.') : 'Request this lesson time from your teacher.'}</Typography>
-                    {!myRequest && !confirmed && new Date(slot.starts_at).getTime() > Date.now() && <Button variant="contained" disabled={saving || loading} onClick={() => requestSlot(slot)}>Request this lesson</Button>}
+                    {!readOnly && !myRequest && !confirmed && new Date(slot.starts_at).getTime() > Date.now() && <Button variant="contained" disabled={saving || loading} onClick={() => requestSlot(slot)}>Request this lesson</Button>}
                   </Stack>
                 )}
               </Stack>

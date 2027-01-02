@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { musicApi } from '../../lib/musicGraciouslyApi';
+import PaidLessonControls from './PaidLessonControls';
 
 const base = '/api/learning/lessons';
-export default function TransactionalLessonCalendar({ role, userId, classrooms = [] }) {
+export default function TransactionalLessonCalendar({ role, userId, classrooms = [], paidLessonsEnabled = false }) {
   const [slots, setSlots] = useState([]);
   const [classroom, setClassroom] = useState('');
   const [start, setStart] = useState('');
@@ -42,7 +43,7 @@ export default function TransactionalLessonCalendar({ role, userId, classrooms =
   }
   return <Card variant="outlined"><CardContent><Stack spacing={2}>
     <Typography variant="h5" fontWeight={950}>Direct lesson booking</Typography>
-    <Typography variant="body2">New lesson slots are booked immediately through the secure booking service. Older classroom requests remain in the legacy calendar below.</Typography>
+    <Typography variant="body2">New lesson slots are booked immediately through the secure booking service. Older classroom requests remain in the legacy calendar; contact your teacher if they need reconciling.</Typography>
     {error && <Alert severity="warning">{error}</Alert>}
     {role === 'teacher' && <Stack component="form" onSubmit={publish} spacing={1}>
       <TextField select label="Classroom" disabled={Boolean(editing)} value={classroom} onChange={(e) => setClassroom(e.target.value)} required>
@@ -62,8 +63,10 @@ export default function TransactionalLessonCalendar({ role, userId, classrooms =
         <Typography fontWeight={800}>{slot.classroom_name} · {new Date(slot.starts_at).toLocaleString()}</Typography>
         <Typography variant="body2">{slot.status} · Ends {new Date(slot.ends_at).toLocaleString()}{mine ? ' · Your booking' : ''}</Typography>
         {future && role === 'teacher' && slot.status === 'available' && <Button disabled={busy} onClick={() => { setEditing(slot.id); setClassroom(slot.classroom_id); setStart(''); setDuration(Math.round((new Date(slot.ends_at) - new Date(slot.starts_at)) / 60000)); }}>Reschedule using form above</Button>}
-        {future && role === 'student' && slot.status === 'available' && <Button disabled={busy} onClick={() => action('/' + slot.id + '/book')}>Book lesson</Button>}
-        {future && slot.status !== 'cancelled' && (role === 'teacher' || mine) && <Button color="error" disabled={busy} onClick={() => { if (window.confirm('Cancel this lesson or booking?')) action('/' + slot.id + '/cancel'); }}>Cancel</Button>}
+        {future && role === 'student' && slot.status === 'available' && slot.amount_minor == null && <Button disabled={busy} onClick={() => action('/' + slot.id + '/book')}>Book lesson</Button>}
+        {slot.amount_minor != null && !paidLessonsEnabled && <Alert severity="info">Paid booking is not currently enabled. Please contact your teacher.</Alert>}
+        {paidLessonsEnabled && <PaidLessonControls slot={slot} role={role} isMine={mine} refresh={() => setVersion((n) => n + 1)} />}
+        {future && !slot.is_paid && slot.status !== 'cancelled' && (role === 'teacher' || mine) && <Button color="error" disabled={busy} onClick={() => { if (window.confirm('Cancel this lesson or booking?')) action('/' + slot.id + '/cancel'); }}>Cancel</Button>}
       </Stack>;
     })}
   </Stack></CardContent></Card>;
