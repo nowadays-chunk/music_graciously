@@ -65,8 +65,7 @@ export default function StudentDashboardPage() {
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
             <DashboardNotifications userId={user.id} role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
             <StudentClassroomDiscovery userId={user.id} enrolledClassrooms={dashboard.classrooms} onJoined={() => loadDashboard(user.id)} />
-            <TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} />
-            <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />
+            {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' ? <TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} /> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />}
             <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <InstrumentLearningStudio role="student" userId={user.id} />
             <GuitarTheoryTrainer />
