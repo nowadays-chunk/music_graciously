@@ -53,7 +53,7 @@ export default function TeacherDashboardPage() {
             {section === 'calendar' && (process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <><TransactionalLessonCalendar key={user.id} role="teacher" userId={user.id} classrooms={dashboard.classrooms} paidLessonsEnabled={process.env.NEXT_PUBLIC_LEARNING_PAID_LESSONS === 'true' && Boolean(readiness.features.paid_lessons)} /><LessonCalendar readOnly role="teacher" userId={user.id} classrooms={dashboard.classrooms} /></> : <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />)}
             {section === 'messages' && (readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="teacher" userId={user.id} />)}
             {section === 'messages' && <ClassroomMessageCenter role="teacher" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />}
-            {section==='results'&&<TeacherResults key={user.id} userId={user.id}/>}
+            {section==='results'&&<TeacherResults key={user.id} userId={user.id} onRefresh={()=>loadDashboard(user.id)}/>}
             {section === 'progress' && <LearningProgressPanel role="teacher" progress={dashboard.learningProgress} />}
 
           </Stack>}
