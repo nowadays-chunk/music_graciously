@@ -95,14 +95,7 @@ const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
     const dashboardHref = user?.role === 'teacher'
         ? '/dashboard/teacher'
         : user?.role === 'student' ? '/dashboard/student' : '/account';
-    const visibleMenuItems = hasLearningRole
-        ? [
-            ...menuItems,
-            { label: 'Dashboard', href: dashboardHref, color: 'var(--brutal-yellow)' },
-            { label: 'Assignments', href: '/assignments', color: 'var(--brutal-mint)' },
-            { label: 'Tasks', href: '/tasks', color: 'var(--brutal-pink)' },
-        ]
-        : menuItems;
+    const visibleMenuItems = menuItems;
 
     const handleLogout = async () => {
         try {
