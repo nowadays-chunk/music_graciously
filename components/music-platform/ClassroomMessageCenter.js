@@ -6,7 +6,7 @@ function errorText(error) {
   return error?.response?.data?.detail || error?.message || 'Unable to load classroom messages.';
 }
 
-export default function ClassroomMessageCenter({ role, userId, classrooms = [], onRefresh }) {
+export default function ClassroomMessageCenter({ userId, classrooms = [], onRefresh }) {
   const [classroomId, setClassroomId] = useState('');
   const [messages, setMessages] = useState([]);
   const [selectedThread, setSelectedThread] = useState('');
