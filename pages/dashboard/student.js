@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Head from 'next/head';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
+import NotificationPreferences from '../../components/music-platform/NotificationPreferences';
 import DashboardNotifications from '../../components/music-platform/DashboardNotifications';
 import PrivateMessageInbox from '../../components/music-platform/PrivateMessageInbox';
 import ClassroomMessageCenter from '../../components/music-platform/ClassroomMessageCenter';
@@ -64,6 +65,7 @@ export default function StudentDashboardPage() {
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4}>
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
+            <NotificationPreferences key={user.id} userId={user.id} />
             <DashboardNotifications userId={user.id} role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
             <StudentClassroomDiscovery userId={user.id} enrolledClassrooms={dashboard.classrooms} onJoined={() => loadDashboard(user.id)} />
             {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' ? <TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} /> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />}
