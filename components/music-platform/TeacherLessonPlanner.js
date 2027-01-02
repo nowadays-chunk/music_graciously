@@ -15,6 +15,17 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
     if (classroomId) musicApi.get('/api/platform/classrooms/' + classroomId + '/students').then(({data}) => { if (active) { setStudents(data.students || []); setRosterReady(true); } }).catch(() => {});
     return () => { active = false; };
   }, [classroomId]);
+  const [structured,setStructured] = useState(false);
+  const [workType,setWorkType] = useState('exercise');
+  const [difficulty,setDifficulty] = useState('intermediate');
+  const [minutes,setMinutes] = useState(15);
+  const [questions,setQuestions] = useState([{prompt:'',options:['',''],answer:0}]);
+  useEffect(() => {
+    let active=true;
+    musicApi.get('/api/learning/assignment-assessment/config').then(({data}) => {if(active)setStructured(data.enabled===true);}).catch(()=>{});
+    return ()=>{active=false;};
+  },[]);
+  function updateQuestion(i,patch) {setQuestions(old=>old.map((q,j)=>i===j?{...q,...patch}:q));}
   const [componentKey, setComponentKey] = useState('instrument-studio');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -31,11 +42,11 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
     event.preventDefault();
     if (!teacherId || !classroomId || !title.trim()) return;
     const notes = exerciseNotes.split(',').map((note) => note.trim()).filter(Boolean);
-    if (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\d$/i.test(note))) {
+    if ((!structured || workType === 'exercise') && (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\d$/i.test(note)))) {
       setFeedback({ type: 'error', text: 'Enter 1–64 valid note names, such as E2, F#3 or C4.' });
       return;
     }
-    if (!Number.isInteger(Number(exerciseTempo)) || Number(exerciseTempo) < 40 || Number(exerciseTempo) > 240) {
+    if ((!structured || workType === 'exercise') && (!Number.isInteger(Number(exerciseTempo)) || Number(exerciseTempo) < 40 || Number(exerciseTempo) > 240)) {
       setFeedback({ type: 'error', text: 'Target tempo must be between 40 and 240 BPM.' });
       return;
     }
@@ -46,9 +57,10 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
         teacher_id: teacherId,
         classroom_id: classroomId,
         component_key: componentKey,
+        ...(structured ? {work_type:workType,difficulty,estimated_minutes:Number(minutes),assessment_spec:workType==='quiz'?{kind:'quiz',questions}:workType==='exercise'?{kind:'performance',notes,tempo_bpm:Number(exerciseTempo)}:{}} : {}),
         ...(targetStudent && rosterReady ? { target_student_id: targetStudent } : {}),
         title: title.trim(),
-        description: `${description.trim()}\n\n<!--MUSIC_EXERCISE_V2:${encodeURIComponent(JSON.stringify({ instrument, exercise_type: exerciseType, notes, tempo_bpm: Number(exerciseTempo), pitch_reference: 'concert' }))}-->`,
+        description: structured && workType !== 'exercise' ? description.trim() : `${description.trim()}\n\n<!--MUSIC_EXERCISE_V2:${encodeURIComponent(JSON.stringify({ instrument, exercise_type: exerciseType, notes, tempo_bpm: Number(exerciseTempo), pitch_reference: 'concert' }))}-->`,
         due_at: dueAt ? new Date(dueAt).toISOString() : null,
         max_grade: Number(maxGrade),
         status: 'published',
@@ -93,6 +105,15 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
               </TextField>}
               <TextField required label="Lesson or assignment title" value={title} onChange={(e) => setTitle(e.target.value)} inputProps={{ maxLength: 220 }} fullWidth />
               <TextField label="Learning goals and instructions" value={description} onChange={(e) => setDescription(e.target.value)} multiline minRows={3} fullWidth />
+              {structured && <>
+                <TextField select label="Work type" value={workType} onChange={e=>setWorkType(e.target.value)}>
+                  {['assignment','task','exercise','quiz'].map(t=><MenuItem key={t} value={t}>{t}</MenuItem>)}
+                </TextField>
+                <TextField select label="Difficulty" value={difficulty} onChange={e=>setDifficulty(e.target.value)}>
+                  {['beginner','intermediate','advanced'].map(t=><MenuItem key={t} value={t}>{t}</MenuItem>)}
+                </TextField>
+                <TextField label="Estimated minutes" required type="number" value={minutes} onChange={e=>setMinutes(e.target.value)} inputProps={{min:1,max:480,step:1}} />
+              </>}
               <TextField select label="Learning component" value={componentKey} onChange={e => setComponentKey(e.target.value)} fullWidth>
                 <MenuItem value="instrument-studio">Instrument studio</MenuItem>
                 <MenuItem value="theory-trainer">Theory trainer</MenuItem>
@@ -101,6 +122,17 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
                 <MenuItem value="practice-recording">Practice recording</MenuItem>
                 <MenuItem value="general">General assignment</MenuItem>
               </TextField>
+              {structured && workType==='quiz' && <Stack spacing={2}>
+                {questions.map((q,i)=><Stack key={i} spacing={1} sx={{border:'1px solid #ccc',borderRadius:1,p:2}}>
+                  <TextField required label={'Question '+(i+1)} value={q.prompt} onChange={e=>updateQuestion(i,{prompt:e.target.value})} />
+                  {q.options.map((o,j)=><TextField required key={j} label={'Option '+(j+1)} value={o} onChange={e=>updateQuestion(i,{options:q.options.map((v,k)=>k===j?e.target.value:v)})} />)}
+                  <TextField select label="Correct option" value={q.answer} onChange={e=>updateQuestion(i,{answer:Number(e.target.value)})}>{q.options.map((o,j)=><MenuItem key={j} value={j}>{j+1}</MenuItem>)}</TextField>
+                  <Button disabled={q.options.length>=6} onClick={()=>updateQuestion(i,{options:[...q.options,'']})}>Add option</Button>
+                  <Button disabled={questions.length===1} onClick={()=>setQuestions(old=>old.filter((_,j)=>j!==i))}>Remove question</Button>
+                </Stack>)}
+                <Button disabled={questions.length>=20} onClick={()=>setQuestions(old=>[...old,{prompt:'',options:['',''],answer:0}])}>Add question</Button>
+              </Stack>}
+              {(!structured || workType==='exercise') && <>
               <Typography variant="subtitle2" fontWeight={900}>Instrument-specific exercise target</Typography>
               <TextField select label="Instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} fullWidth>
                 {LEARNING_INSTRUMENTS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
@@ -110,6 +142,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
               </TextField>
               <TextField label="Expected notes (one per beat)" value={exerciseNotes} onChange={(e) => setExerciseNotes(e.target.value)} helperText="Comma-separated sounding pitches in concert pitch, e.g. C4, D4, E4, G4." fullWidth />
               <TextField label="Target tempo (BPM)" type="number" value={exerciseTempo} onChange={(e) => setExerciseTempo(e.target.value)} inputProps={{ min: 40, max: 240 }} fullWidth />
+              </>}
               <TextField label="Due date (optional)" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
               <TextField label="Maximum grade" type="number" value={maxGrade} onChange={(e) => setMaxGrade(e.target.value)} inputProps={{ min: 1, max: 1000, step: 1 }} fullWidth />
               <Button type="submit" variant="contained" disabled={saving || !teacherId || !classroomId || !title.trim() || Number(maxGrade) <= 0} sx={{ minHeight: 48, fontWeight: 900, bgcolor: '#242424' }}>{saving ? 'Publishing…' : 'Publish assignment'}</Button>
