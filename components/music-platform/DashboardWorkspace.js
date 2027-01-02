@@ -104,7 +104,7 @@ function FieldCard({ title, children }) {
   );
 }
 
-export default function DashboardWorkspace({ role, dashboard, userId, onRefresh, onClassroomSaved, section = 'all' }) {
+export default function DashboardWorkspace({ role, dashboard, userId, onRefresh, onClassroomSaved, section = 'all', resource }) {
   const isTeacher = role === 'teacher';
   const [classrooms, setClassrooms] = useState(dashboard.classrooms || []);
   const assignments = dashboard.assignments || [];
@@ -265,15 +265,15 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
   }
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
 
       <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="flex-start" sx={{ minWidth: 0 }}>
         {isTeacher && (section==='all'||section==='classrooms') && (
           <>
-            <Grid item xs={12} md={6}>
-              <FieldCard title="Step 1 · Create a classroom">
+            {(!resource||resource==='create') && <Grid item xs={12} md={resource?12:6}>
+              <FieldCard title="Create a classroom">
                 <TextField label="Classroom name" value={classroomName} onChange={(event) => setClassroomName(event.target.value)} required />
                 <TextField label="Instrument" value={classroomInstrument} onChange={(event) => setClassroomInstrument(event.target.value)} />
                 <FormControlLabel control={<Checkbox checked={publishNow} onChange={event=>setPublishNow(event.target.checked)} />} label="Publish now so students can join and assignments can be created" />
@@ -292,8 +292,8 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
                   Create classroom
                 </Button>
               </FieldCard>
-            </Grid>
-            <Grid item xs={12}>
+            </Grid>}
+            {(!resource||resource==='manage') && <Grid item xs={12}>
               <FieldCard title="Your classrooms">
                 {classrooms.length === 0 && <Typography>No classrooms yet.</Typography>}
                 {classrooms.map((classroom) => (
@@ -312,8 +312,8 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
                   </Stack>
                 ))}
               </FieldCard>
-            </Grid>
-            <Grid item xs={12}>
+            </Grid>}
+            {(!resource||resource==='announcement') && <Grid item xs={12}>
               <FieldCard title="Classroom announcement">
                 <TextField select label="Classroom" value={announcementForm.classroom_id} onChange={(event) => setAnnouncementForm((current) => ({ ...current, classroom_id: event.target.value }))}>
                   <MenuItem value="">Select a classroom</MenuItem>
@@ -330,8 +330,8 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
                   Post announcement
                 </Button>
               </FieldCard>
-            </Grid>
-          </>
+            </Grid>}
+            </>
         )}
 
         {!isTeacher && (section==='all'||section==='practice') && (
@@ -369,7 +369,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
       </Grid>
 
       {(section==='all'||section==='tools') && <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="flex-start">
-        <Grid item xs={12} md={6}>
+        {(!resource||resource==='generation') && <Grid item xs={12} md={6}>
           <FieldCard title="AI music generation">
             <TextField label="Describe the music" value={musicPrompt} onChange={(event) => setMusicPrompt(event.target.value)} multiline minRows={2} required />
             <TextField label="Genre (optional)" value={musicGenre} onChange={(event) => setMusicGenre(event.target.value)} />
@@ -378,8 +378,8 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
               Generate music
             </Button>
           </FieldCard>
-        </Grid>
-        <Grid item xs={12} md={6}>
+        </Grid>}
+            {(!resource||resource==='transcription') && <Grid item xs={12} md={6}>
           <FieldCard title="AI transcription from URL">
             <TextField label="Audio or YouTube URL" type="url" value={transcriptionUrl} onChange={(event) => setTranscriptionUrl(event.target.value)} required />
             <Typography variant="body2">The transcription worker will create downloadable score outputs when processing finishes.</Typography>
@@ -387,14 +387,14 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
               Queue transcription
             </Button>
           </FieldCard>
-        </Grid>
-        <Grid item xs={12} md={6}>
+        </Grid>}
+            {(!resource||resource==='transcription') && <Grid item xs={12} md={6}>
           <JobList title="Transcription jobs" jobs={transcriptions} kind="transcription" />
-        </Grid>
-        <Grid item xs={12} md={6}>
+        </Grid>}
+            {(!resource||resource==='generation') && <Grid item xs={12} md={6}>
           <JobList title="Music generation jobs" jobs={musicJobs} kind="music" />
-        </Grid>
-      </Grid>}
+        </Grid>}
+            </Grid>}
 
     </Stack>
   );
