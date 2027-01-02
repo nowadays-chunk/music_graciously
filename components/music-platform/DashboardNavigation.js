@@ -30,11 +30,11 @@ export function resolveDashboardLocation(role,query){
   return options.find(n=>(n.resource||'')===resource)||options[0]||all[0];
 }
 function NavigationTree({nodes,role,active,onNavigate,depth=0}){
-  return nodes.map(node=>node.children?<NavigationBranch key={node.label} node={node} role={role} active={active} onNavigate={onNavigate} depth={depth}/>:<Button key={node.label} component={Link} href={{pathname:'/dashboard/'+role,query:{section:node.section,...(node.resource?{resource:node.resource}:{})}}} onClick={onNavigate} aria-current={active.section===node.section&&active.resource===node.resource?'page':undefined} sx={{justifyContent:'flex-start',textAlign:'left',textTransform:'none',fontSize:'.82rem',fontWeight:active.section===node.section&&active.resource===node.resource?800:500,pl:1+depth*1.25,py:.75,minHeight:36,whiteSpace:'normal',color:'text.primary',bgcolor:active.section===node.section&&active.resource===node.resource?'#ffd400':'transparent',borderRadius:1}}>{node.label}</Button>);
+  return nodes.map(node=>node.children?<NavigationBranch key={node.label} node={node} role={role} active={active} onNavigate={onNavigate} depth={depth}/>:<Button key={node.label} component={Link} href={{pathname:'/dashboard/'+role,query:{section:node.section,...(node.resource?{resource:node.resource}:{})}}} onClick={onNavigate} aria-current={active.section===node.section&&active.resource===node.resource?'page':undefined} sx={{justifyContent:'flex-start',textAlign:'left',textTransform:'none',fontSize:'.86rem',fontWeight:active.section===node.section&&active.resource===node.resource?800:500,pl:1+depth*1.25,py:.75,minHeight:36,whiteSpace:'normal',color:'text.primary',bgcolor:active.section===node.section&&active.resource===node.resource?'#ffd400':'transparent',borderRadius:1}}>{node.label}</Button>);
 }
 function NavigationBranch({node,role,active,onNavigate,depth}){
   const contains=dashboardLeaves(node.children).some(n=>n.section===active.section&&n.resource===active.resource);
-  const [open,setOpen]=useState(contains||depth===0);
+  const [open,setOpen]=useState(contains);
   useEffect(()=>{if(contains)setOpen(true);},[contains,active.section,active.resource]);
   return <Box>
     <Button fullWidth onClick={()=>setOpen(v=>!v)} aria-expanded={open} sx={{justifyContent:'space-between',textTransform:'none',fontSize:'.84rem',fontWeight:900,color:'text.primary',pl:1+depth*1.25,py:.75,minHeight:36}}>{node.label}<Box component="span" aria-hidden>{open?'−':'+'}</Box></Button>
@@ -53,7 +53,7 @@ export default function DashboardNavigation({role,active,children}){
       <Button variant="outlined" onClick={()=>setMobile(true)} sx={{display:{xs:'inline-flex',md:'none'},mb:1.5,minHeight:44}}>☰ Dashboard menu</Button>
       <Drawer open={mobile} onClose={()=>setMobile(false)} PaperProps={{sx:{width:'min(88vw,320px)',pt:1}}}><Button onClick={()=>setMobile(false)} sx={{alignSelf:'flex-end',mr:1}}>Close menu</Button>{menu}</Drawer>
       <Typography variant="caption" color="text.secondary" sx={{display:'block',mb:1,overflowWrap:'anywhere'}}>{[...active.parents,active.label].join(' / ')}</Typography>
-      <Box sx={{minWidth:0,'& .MuiCard-root':{maxWidth:'100%',minWidth:0,boxShadow:'none',borderWidth:'1px',borderRadius:2},'& .MuiCardContent-root':{p:{xs:1.5,sm:2},'&:last-child':{pb:2}},'& .MuiTypography-h4':{fontSize:{xs:'1.25rem',sm:'1.5rem'}},'& .MuiTypography-h5':{fontSize:'1.15rem'},'& .MuiTextField-root':{maxWidth:'100%'},'& .MuiButton-root':{textTransform:'none'},'& .MuiTypography-root':{overflowWrap:'anywhere'}}}>{children}</Box>
+      <Box sx={{minWidth:0,'& .MuiPaper-root':{maxWidth:'100%',minWidth:0},'& .MuiCard-root':{maxWidth:'100%',minWidth:0,boxShadow:'none',borderWidth:'1px',borderRadius:2},'& .MuiCardContent-root':{p:{xs:1.5,sm:2},'&:last-child':{pb:2}},'& .MuiTypography-h4':{fontSize:{xs:'1.25rem',sm:'1.5rem'}},'& .MuiTypography-h5':{fontSize:'1.15rem'},'& .MuiTextField-root':{maxWidth:'100%'},'& .MuiButton-root':{textTransform:'none'},'& .MuiTypography-root':{overflowWrap:'anywhere'}}}>{children}</Box>
     </Box>
   </Box>;
 }
