@@ -11,6 +11,7 @@ import {
   Stack,
   Typography,
   TextField,
+  MenuItem,
 } from '@mui/material';
 import Link from 'next/link';
 import PlatformShell from './PlatformShell';
@@ -108,9 +109,9 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
                         {item.component_key&&<Chip size="small" label={item.component_key}/>}
                       </Stack>
                       {item.description && <Typography sx={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{String(item.description).replace(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):[^>]+-->/g, '').trim()}</Typography>}
-                      {(!isTeacher || !task) && <AssignmentAttachments key={item.id} assignmentId={item.id} teacher={isTeacher} />}
+                      {((isTeacher&&!task)||(!isTeacher&&(item.attachment_count==null||Number(item.attachment_count)>0))) && <AssignmentAttachments key={item.id} assignmentId={item.id} teacher={isTeacher} />}
                       {item.rating != null && <Chip label={'Rating: '+item.rating+'/10'} size="small" sx={{alignSelf:'flex-start'}} />}
-                      {!isTeacher && item.component_key && item.component_key !== 'general' && <Button component={Link} href={item.component_key === 'ear-training' ? '/ear-training' : '/dashboard/student?section=practice#'+item.component_key}>Open practice component</Button>}
+                      {!isTeacher && !item.assessment_kind && item.component_key && item.component_key !== 'general' && <Button component={Link} href={item.component_key === 'ear-training' ? '/ear-training' : '/dashboard/student?section=practice&resource='+item.component_key}>Open practice component</Button>}
                       {item.teacher_feedback && <Alert severity="info">Teacher feedback: {item.teacher_feedback}</Alert>}
                       {task && isTeacher && item.practice_seconds != null && (
                         <Typography variant="body2">
@@ -121,7 +122,7 @@ export function RoleListSection({ mode, user, dashboard, loading, onRefresh }) {
                       {isTeacher && task && item.assessment_result && <Alert severity="info">{(() => {try{const a=typeof item.assessment_result==='string'?JSON.parse(item.assessment_result):item.assessment_result;return 'Server assessment: '+(a.accuracy_percent??a.pitch_accuracy_percent)+'%'+(a.passed!=null?' · '+(a.passed?'Passed':'Needs practice')+' · '+a.score_out_of_10+'/10':'');}catch{return 'Assessment available';}})()}</Alert>}
                       {!isTeacher && item.assessment_kind && <AssignmentAssessment readOnly={['submitted','reviewed'].includes(item.submission_status)} assignmentId={item.id} onAttempt={()=>setAttempted(old=>({...old,[item.id]:true}))}/>}
                       {isTeacher && task && <Stack spacing={1}>
-                        <TextField label="Rating (1–10)" type="number" inputProps={{min:1,max:10,step:1}} value={drafts[item.id]?.rating ?? item.rating ?? ''} onChange={e => change(item.id,'rating',e.target.value)} />
+                        <TextField select label="Rating (1–10)" value={drafts[item.id]?.rating ?? item.rating ?? ''} onChange={e => change(item.id,'rating',e.target.value)}>{Array.from({length:10},(_,i)=><MenuItem key={i+1} value={i+1}>{i+1}/10</MenuItem>)}</TextField>
                         <TextField label="Feedback" multiline value={drafts[item.id]?.feedback || ''} onChange={e => change(item.id,'feedback',e.target.value)} />
                         <Button variant="contained" disabled={Boolean(busy) || !Number.isInteger(Number(drafts[item.id]?.rating ?? item.rating)) || Number(drafts[item.id]?.rating ?? item.rating)<1 || Number(drafts[item.id]?.rating ?? item.rating)>10} onClick={() => act(item)}>Save review</Button>
                       </Stack>}
