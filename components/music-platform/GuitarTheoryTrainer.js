@@ -43,7 +43,7 @@ export default function GuitarTheoryTrainer() {
 
   return (
     <Stack spacing={2.5}>
-      <Box><Typography variant="overline" fontWeight={900} letterSpacing={1.4} color="#8a5a00">MUSIC ALL-INSTRUMENT MUSIC THEORY</Typography><Typography variant="h4" fontWeight={950} fontSize={{ xs: '1.55rem', sm: '2rem' }}>Understand the music behind every instrument.</Typography><Typography color="text.secondary">Explore chords, scales, intervals and ear-training concepts that transfer across all eight instruments.</Typography></Box>
+      <Box><Typography variant="overline" fontWeight={900} letterSpacing={1.4} color="#8a5a00">ALL-INSTRUMENT MUSIC THEORY</Typography><Typography variant="h4" fontWeight={950} fontSize={{ xs: '1.55rem', sm: '2rem' }}>Understand the music behind every instrument.</Typography><Typography color="text.secondary">Explore chords, scales, intervals and ear-training concepts that transfer across all eight instruments.</Typography></Box>
       <Grid container spacing={2}>
         <Grid item xs={12} md={6}>
           <Panel title="Chord constructor">
