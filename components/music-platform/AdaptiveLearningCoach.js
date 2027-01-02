@@ -10,7 +10,6 @@ export function buildLearningRecommendations(role, dashboard = {}) {
     const submissions = Array.isArray(dashboard.submissions) ? dashboard.submissions : [];
     const classrooms = Array.isArray(dashboard.classrooms) ? dashboard.classrooms : [];
     const pending = submissions.filter((item) => item.status === 'submitted');
-    const withoutAssignments = classrooms.filter((room) => !room.assignments_count && !room.active_assignments);
     const results = [];
     if (pending.length) {
       results.push(recommendation(
@@ -71,7 +70,7 @@ export default function AdaptiveLearningCoach({ role, dashboard }) {
             <Typography variant="body2" color="text.secondary">Recommendations are generated from the latest dashboard data and transparent practice rules — not invented progress or unverified AI analysis.</Typography>
           </Box>
           <Grid container spacing={1.5}>
-            {recommendations.map((item, index) => (
+            {recommendations.map((item) => (
               <Grid item xs={12} md={4} key={item.title}>
                 <Box sx={{ height: '100%', p: 2, borderRadius: 2, bgcolor: '#f7f3e9', border: '1px solid #e6dece' }}>
                   <Stack spacing={1.25} height="100%">
