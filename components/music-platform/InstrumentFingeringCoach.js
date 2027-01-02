@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Alert, Box, Button, Card, CardContent, Chip, LinearProgress, Stack, Typography } from '@mui/material';
 
@@ -30,6 +30,10 @@ export default function InstrumentFingeringCoach({ instrument, root, sequence = 
   if (!notes.length) return null;
   const current = notes[Math.min(step, notes.length - 1)];
   const rootSlug = root.replace('#', 'sharp');
+  useEffect(() => {
+    setStep(0);
+    setCompleted([]);
+  }, [instrument, root, exerciseType, sequence]);
   const completedCount = completed.length;
 
   function markCurrent() {
