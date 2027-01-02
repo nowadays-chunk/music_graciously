@@ -95,7 +95,7 @@ const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
         observer?.observe(header);
         window.addEventListener('resize', update);
         return () => { observer?.disconnect(); window.removeEventListener('resize', update); };
-    }, []);
+    }, [isHomepage]);
     const dispatch = useDispatch();
     const router = useRouter();
     const user = useStoredUser();
