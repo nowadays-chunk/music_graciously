@@ -5,6 +5,8 @@ import PlatformShell from '../../components/music-platform/PlatformShell';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
 import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
 import GuitarLearningStudio from '../../components/music-platform/GuitarLearningStudio';
+import GuitarTheoryTrainer from '../../components/music-platform/GuitarTheoryTrainer';
+import TeacherLessonPlanner from '../../components/music-platform/TeacherLessonPlanner';
 import { fetchTeacherDashboard } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
@@ -45,6 +47,8 @@ export default function TeacherDashboardPage() {
           {user && <Stack spacing={4}>
             <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
             <GuitarLearningStudio role="teacher" userId={user.id} />
+            <GuitarTheoryTrainer />
+            <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />
             <DashboardWorkspace role="teacher" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
           </Stack>}
         </Stack>
