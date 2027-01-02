@@ -1,3 +1,4 @@
+import BrowserPushPreferences from './BrowserPushPreferences';
 import React, { useEffect, useState } from 'react';
 import { Alert, Button, Card, CardContent, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
 import { musicApi } from '../../lib/musicGraciouslyApi';
@@ -30,5 +31,6 @@ export default function NotificationPreferences({ userId }) {
     {saved && <Alert severity="success">Preferences saved.</Alert>}
     {values && fields.map(([key, label]) => <FormControlLabel key={key} label={label} control={<Switch disabled={busy} checked={Boolean(values[key])} onChange={(e) => { setSaved(false); setValues((old) => ({ ...old, [key]: e.target.checked })); }} />} />)}
     <Button variant="contained" disabled={!values || busy} onClick={save}>Save preferences</Button>
+  <BrowserPushPreferences key={userId} />
   </Stack></CardContent></Card>;
 }
