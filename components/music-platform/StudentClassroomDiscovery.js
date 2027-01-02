@@ -48,7 +48,7 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
   const discoverable = available.filter(c => [c.name,c.instrument,c.description,c.teacher_name].filter(Boolean).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
-    <Box sx={{ width: '100%', minWidth: 0 }}>
+    <Box id="discover-classrooms" sx={{ width: '100%', minWidth: 0, scrollMarginTop: 24 }}>
       <Stack spacing={2}>
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 950 }}>Discover classrooms</Typography>
