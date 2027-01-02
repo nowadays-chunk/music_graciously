@@ -12,7 +12,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [], onRef
   useEffect(() => {
     let active = true;
     setStudents([]); setTargetStudent(''); setRosterReady(false);
-    if (classroomId) musicApi.get('/api/learning/classrooms/' + classroomId + '/students').then(({data}) => { if (active) { setStudents(data.students || []); setRosterReady(true); } }).catch(() => {});
+    if (classroomId) musicApi.get('/api/platform/classrooms/' + classroomId + '/students').then(({data}) => { if (active) { setStudents(data.students || []); setRosterReady(true); } }).catch(() => {});
     return () => { active = false; };
   }, [classroomId]);
   const [title, setTitle] = useState('');
