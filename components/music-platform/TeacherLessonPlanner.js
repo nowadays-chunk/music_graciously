@@ -18,7 +18,7 @@ export default function TeacherLessonPlanner({ teacherId, classrooms = [] }) {
     event.preventDefault();
     if (!teacherId || !classroomId || !title.trim()) return;
     const notes = exerciseNotes.split(',').map((note) => note.trim()).filter(Boolean);
-    if (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\\d$/i.test(note))) {
+    if (!notes.length || notes.length > 64 || notes.some((note) => !/^(C#|D#|F#|G#|A#|C|D|E|F|G|A|B)-?\d$/i.test(note))) {
       setFeedback({ type: 'error', text: 'Enter 1–64 valid note names, such as E2, F#3 or C4.' });
       return;
     }
