@@ -87,7 +87,7 @@ export default function GuitarAudioAnalysis({ assignments = [], userId, onRefres
         duration_seconds: duration,
         tempo_bpm: Number(targetTempo),
         focus: (LEARNING_INSTRUMENTS.find((item) => item.id === instrument)?.label || instrument) + ' exercise assessment',
-        notes: 'Submitted guitar exercise attempt for teacher review.',
+        notes: 'Submitted instrument exercise attempt for teacher review.',
         metrics: {
           source: 'multi-instrument-exercise-assessment',
           instrument,
