@@ -142,7 +142,7 @@ export default function InstrumentLearningStudio({ role = 'student', userId }) {
         <Grid item xs={12} md={5}>
           <Card sx={{ height: '100%', border: '2px solid #252525', borderRadius: 3 }}>
             <CardContent><Stack spacing={2}>
-              <TextField select label="Instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} fullWidth>
+              <TextField select label="Instrument" value={instrument} onChange={(event) => { const nextInstrument = event.target.value; setInstrument(nextInstrument); if (nextInstrument === 'saxophone' && root === 'C') setRoot('D'); }} fullWidth>
                 {LEARNING_INSTRUMENTS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
               </TextField>
               <Stack direction="row" flexWrap="wrap" gap={1}><Chip label={currentInstrument.family} /><Chip label={'Typical range: ' + currentInstrument.range} /></Stack>
