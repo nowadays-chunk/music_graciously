@@ -28,7 +28,7 @@ export default function TeacherDashboardPage() {
   const {section,resource}=active;
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('teacher');
   const readiness = useLearningReadiness(user?.id);
-  const {dashboard,dashboardLoading,dashboardError,ready,membershipReady,loadDashboard,onClassroomSaved}=useDashboardData(user,'teacher');
+  const {dashboard,dashboardLoading,dashboardError,ready,membershipReady,loadDashboard,onClassroomSaved,onClassroomDeleted}=useDashboardData(user,'teacher');
 
   return (
     <>
@@ -43,7 +43,7 @@ export default function TeacherDashboardPage() {
             {!membershipReady && !dashboardLoading && <Alert severity="error" action={<Button onClick={loadDashboard}>Retry</Button>}>Saved classrooms could not be verified. Do not recreate them; retry the connection.</Alert>}
             {['assignments','tasks'].includes(section) && <RoleListSection key={user.id+':'+section+':'+(resource||'')} mode={section} resource={resource} user={user} dashboard={dashboard} loading={dashboardLoading} onRefresh={()=>loadDashboard(user.id)} />}
             {section==='overview' && resource==='summary' && membershipReady && <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
-{['classrooms','tools'].includes(section) && <DashboardWorkspace section={section} resource={resource} role="teacher" dashboard={dashboard} userId={user.id} onClassroomSaved={onClassroomSaved} onRefresh={() => loadDashboard(user.id)} />}
+{['classrooms','tools'].includes(section) && <DashboardWorkspace section={section} resource={resource} role="teacher" dashboard={dashboard} userId={user.id} onClassroomSaved={onClassroomSaved} onClassroomDeleted={onClassroomDeleted} onRefresh={() => loadDashboard(user.id)} />}
             {section === 'settings' && resource==='subscription' && (process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />)}
             {section==='settings'&&resource==='payouts'&&!(process.env.NEXT_PUBLIC_TEACHER_CONNECT==='true'&&readiness.features.teacher_connect)&&<Alert severity="info">Teacher payout setup is not currently enabled.</Alert>}
             {section === 'settings' && resource==='payouts' && (process.env.NEXT_PUBLIC_TEACHER_CONNECT === 'true' && readiness.features.teacher_connect && <TeacherConnectOnboarding key={user.id} userId={user.id} />)}

@@ -1,3 +1,4 @@
+import LearningRecordActions from './LearningRecordActions';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { createClassroomMessage, fetchClassroomMessages, musicApi } from '../../lib/musicGraciouslyApi';
@@ -188,7 +189,7 @@ export default function LessonCalendar({ role, userId, classrooms = [], readOnly
                 </Stack>
                 {slot.cancelled ? <Alert severity="info">This lesson has been cancelled.</Alert> : isTeacher ? (
                   <Stack spacing={1}>
-                    {!readOnly && !expired && String(slot.sender_id) === String(userId) && <Button color="error" variant="outlined" disabled={saving || loading} onClick={() => cancelSlot(slot)}>Cancel lesson</Button>}
+                    {!readOnly && !expired && String(slot.sender_id) === String(userId) && <><LearningRecordActions record={slot} kind="legacy-lesson" canEdit={!slot.requests.length} canDelete={!slot.requests.length} onRefresh={load}/><Button color="error" variant="outlined" disabled={saving || loading} onClick={() => cancelSlot(slot)}>Cancel lesson</Button></>}
                     <Typography variant="subtitle2" fontWeight={900}>Booking requests ({slot.requests.length})</Typography>
                     {slot.requests.length === 0 && <Typography variant="body2" color="text.secondary">No student requests yet.</Typography>}
                     {slot.requests.map((request) => {

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import LearningRecordActions from './LearningRecordActions';
 import {
   Alert,
   Button,
@@ -104,7 +105,7 @@ function FieldCard({ title, children }) {
   );
 }
 
-export default function DashboardWorkspace({ role, dashboard, userId, onRefresh, onClassroomSaved, section = 'all', resource }) {
+export default function DashboardWorkspace({ role, dashboard, userId, onRefresh, onClassroomSaved, onClassroomDeleted, section = 'all', resource }) {
   const isTeacher = role === 'teacher';
   const [classrooms, setClassrooms] = useState(dashboard.classrooms || []);
   const assignments = dashboard.assignments || [];
@@ -309,6 +310,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
                         if (released) {setClassrooms((current) => current.map((item) => item.id === released.id ? released : item));onClassroomSaved?.(released);}
                       }, 'Classroom released. Students can now discover and join it.')}>Release to students</Button>
                     ) : <Chip size="small" color="success" label="Visible to students" />}
+                    <LearningRecordActions record={classroom} kind="classroom" onSaved={saved=>{if(saved){setClassrooms(old=>old.map(c=>c.id===saved.id?{...c,...saved}:c));onClassroomSaved?.({...classroom,...saved});}}} onDeleted={id=>{setClassrooms(old=>old.filter(c=>c.id!==id));onClassroomDeleted?.(id);}} onRefresh={onRefresh}/>
                   </Stack>
                 ))}
               </FieldCard>
