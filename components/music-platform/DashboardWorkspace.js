@@ -255,7 +255,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
     const draft = submissionDrafts[submission.id] || {};
     await reviewAssignmentSubmission(submission.assignment_id, submission.id, {
       teacher_id: userId,
-      grade: draft.grade === '' || draft.grade == null ? null : Number(draft.grade),
+      rating: Number(draft.rating ?? submission.rating),
       teacher_feedback: draft.feedback || '',
       status: 'reviewed',
     });
@@ -448,10 +448,10 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                     </Card>
                   )}
                   <TextField
-                    label="Grade"
+                    label="Rating (1–10)"
                     type="number"
-                    inputProps={{ min: 0 }}
-                    value={submissionDrafts[submission.id]?.grade ?? submission.grade ?? ''}
+                    inputProps={{ min: 1, max: 10, step: 1 }}
+                    value={submissionDrafts[submission.id]?.rating ?? submission.rating ?? ''}
                     onChange={(event) => setSubmissionDrafts((current) => ({
                       ...current,
                       [submission.id]: { ...current[submission.id], grade: event.target.value },
@@ -468,7 +468,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                   />
                   <Button
                     variant="outlined"
-                    disabled={busy || submission.status === 'reviewed'}
+                    disabled={busy || !Number.isInteger(Number(submissionDrafts[submission.id]?.rating ?? submission.rating)) || Number(submissionDrafts[submission.id]?.rating ?? submission.rating)<1 || Number(submissionDrafts[submission.id]?.rating ?? submission.rating)>10}
                     onClick={() => runAction(() => reviewWork(submission), 'Submission reviewed.')}
                   >
                     Save review
@@ -486,6 +486,8 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
               <Typography sx={{ fontWeight: 900 }}>{assignment.title}</Typography>
               <Typography variant="body2">{assignment.classroom_name} · {assignment.due_at ? `Due ${new Date(assignment.due_at).toLocaleDateString()}` : 'No due date'}</Typography>
               {cleanAssignmentDescription(assignment.description) && <Typography variant="body2">{cleanAssignmentDescription(assignment.description)}</Typography>}
+              {assignment.rating != null && <Chip label={'Rating: '+assignment.rating+'/10'} sx={{alignSelf:'flex-start'}} />}
+              {assignment.component_key && assignment.component_key !== 'general' && <Button href={assignment.component_key === 'ear-training' ? '/ear-training' : '#'+assignment.component_key}>Open practice component</Button>}
               {assignment.teacher_feedback && <Alert severity="info">Teacher feedback: {assignment.teacher_feedback}</Alert>}
               <Button
                 variant="outlined"
