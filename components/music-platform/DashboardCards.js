@@ -53,15 +53,15 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
             <StatCard label={stat.label} value={stat.value} helper={stat.helper} />
           </Box>
         ))}
-      </Grid>
+      </Box>
 
       <Box>
         <Typography variant="h4" sx={{ fontWeight: 950, mb: 2 }}>Classrooms</Typography>
-        <Grid container spacing={3} sx={{ minWidth: 0 }}>
+        <Box sx={{ display:"grid",gridTemplateColumns:{xs:"minmax(0,1fr)",sm:"repeat(2,minmax(0,1fr))",md:"repeat(3,minmax(0,1fr))"},gap:{xs:2,sm:3},minWidth:0 }}>
           {classrooms.length ? classrooms.map((classroom) => (
             <Box key={classroom.id} sx={{ minWidth: 0 }}>
               <ClassroomCard classroom={classroom} role={role} />
-            </Grid>
+            </Box>
           )) : (
             <Box sx={{gridColumn:"1 / -1"}}>
               <Card sx={{ border: '3px dashed var(--brutal-ink, #111)', bgcolor: 'white' }}>
@@ -69,9 +69,9 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
                   <Typography sx={{ fontWeight: 900 }}>{role === 'teacher' ? 'Create your first classroom to assign exercises.' : 'Find and join a classroom below to start learning.'}</Typography>
                 </CardContent>
               </Card>
-            </Grid>
+            </Box>
           )}
-        </Grid>
+        </Box>
       </Box>
     </Stack>
   );
