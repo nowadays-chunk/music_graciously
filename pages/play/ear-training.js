@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import Head from 'next/head';
+import RhythmIntervalTrainer from '../../components/music-platform/RhythmIntervalTrainer';
 import {
   Box,
   Button,
@@ -604,6 +605,8 @@ export default function EarTrainingPage() {
             <Box sx={{ mt: 4, display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(5, 1fr)' }, gap: 1 }}>
               {NOTES.map((note) => <Box key={note} sx={{ p: 1.25, textAlign: 'center', fontWeight: 1000, bgcolor: NOTE_COLORS[note], border: '3px solid var(--brutal-ink)' }}>{note}</Box>)}
             </Box>
+
+            <RhythmIntervalTrainer />
 
             <Paper sx={{ mt: 4, p: 3, border: '3px solid var(--brutal-ink)', bgcolor: 'var(--brutal-paper)' }}>
               <Typography variant="h5" sx={{ fontWeight: 1000, mb: 2 }}>Other ways to improve your ear</Typography>
