@@ -175,7 +175,7 @@ export default function InstrumentLearningStudio({ role = 'student', userId }) {
           </Card>
         </Grid>
         <Grid item xs={12}>
-          <InstrumentFingeringCoach instrument={instrument} root={root} sequence={sequence} exerciseType={exercise.label} />
+          <InstrumentFingeringCoach instrument={instrument} root={root} sequence={sequence} intervals={exercise.intervals} exerciseType={exercise.label} />
         </Grid>
         <Grid item xs={12}>
           <Card sx={{ border: '2px solid #252525', borderRadius: 3 }}>
