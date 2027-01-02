@@ -70,8 +70,8 @@ export default function StudentClassroomDiscovery({ userId, enrolledClassrooms =
                       <Typography sx={{ fontWeight: 750 }}>{classroom.instrument || 'All instruments'}</Typography>
                       {classroom.description && <Typography color="text.secondary">{classroom.description}</Typography>}
                       <Typography sx={{ fontWeight: 850 }}>{((classroom.price_cents || 0) / 100).toFixed(2)} {(classroom.currency || 'eur').toUpperCase()}</Typography>
-                      <Button variant="contained" disabled={joiningId === String(classroom.id)} onClick={() => joinClassroom(classroom.id)} sx={{ fontWeight: 900 }}>
-                        {joiningId === String(classroom.id) ? 'Joining…' : 'Join classroom'}
+                      <Button variant="contained" disabled={joiningId === String(classroom.id) || Number(classroom.price_cents || 0) > 0} onClick={() => joinClassroom(classroom.id)} sx={{ fontWeight: 900 }}>
+                        {joiningId === String(classroom.id) ? 'Joining…' : Number(classroom.price_cents || 0) > 0 ? 'Paid enrollment unavailable' : 'Join classroom'}
                       </Button>
                     </Stack>
                   </CardContent>
