@@ -65,8 +65,7 @@ export default function TeacherDashboardPage() {
             <InstrumentLearningStudio role="teacher" userId={user.id} />
             <GuitarTheoryTrainer />
             <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />
-            <TransactionalLessonCalendar key={user.id} role="teacher" userId={user.id} classrooms={dashboard.classrooms} />
-            <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />
+            {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' ? <TransactionalLessonCalendar key={user.id} role="teacher" userId={user.id} classrooms={dashboard.classrooms} /> : <LessonCalendar role="teacher" userId={user.id} classrooms={dashboard.classrooms} />}
             <ClassroomMessageCenter role="teacher" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <LearningProgressPanel role="teacher" progress={dashboard.learningProgress} />
             <AdaptiveLearningCoach role="teacher" dashboard={dashboard} />
