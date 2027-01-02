@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import Link from 'next/link';
 import { createPracticeSession } from '../../lib/musicGraciouslyApi';
+import InstrumentFingeringCoach from './InstrumentFingeringCoach';
 
 export const LEARNING_INSTRUMENTS = [
   { id: 'guitar', label: 'Guitar', family: 'Frets', range: 'E2–E6', cue: 'Alternate picking, fretting-hand economy, clean bends and chord changes.', practice: 'Play the scale across adjacent strings; keep fingertips close to the frets.' },
@@ -141,7 +142,7 @@ export default function InstrumentLearningStudio({ role = 'student', userId }) {
         <Grid item xs={12} md={5}>
           <Card sx={{ height: '100%', border: '2px solid #252525', borderRadius: 3 }}>
             <CardContent><Stack spacing={2}>
-              <TextField select label="Instrument" value={instrument} onChange={(event) => setInstrument(event.target.value)} fullWidth>
+              <TextField select label="Instrument" value={instrument} onChange={(event) => { const nextInstrument = event.target.value; setInstrument(nextInstrument); if (nextInstrument === 'saxophone' && root === 'C') setRoot('D'); }} fullWidth>
                 {LEARNING_INSTRUMENTS.map((item) => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
               </TextField>
               <Stack direction="row" flexWrap="wrap" gap={1}><Chip label={currentInstrument.family} /><Chip label={'Typical range: ' + currentInstrument.range} /></Stack>
@@ -172,6 +173,9 @@ export default function InstrumentLearningStudio({ role = 'student', userId }) {
               <Typography variant="body2" color="text.secondary">Use the instrument visualizer above to find the notes and fingerings. For transposing instruments, this shared exercise displays concert-pitch note names.</Typography>
             </Stack></CardContent>
           </Card>
+        </Grid>
+        <Grid item xs={12}>
+          <InstrumentFingeringCoach instrument={instrument} root={root} sequence={sequence} intervals={exercise.intervals} exerciseType={exercise.label} />
         </Grid>
         <Grid item xs={12}>
           <Card sx={{ border: '2px solid #252525', borderRadius: 3 }}>
