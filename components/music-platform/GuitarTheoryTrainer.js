@@ -32,7 +32,7 @@ export default function GuitarTheoryTrainer() {
   const chord = CHORDS[chordType];
   const chordNotes = useMemo(() => chord.intervals.map((step) => note(root, step)), [root, chordType]);
   const scale = SCALES[scaleType];
-  const scaleNotes = useMemo(() => scale.steps.map((step) => note(root, step)), [root, scaleType]);
+  const scaleNotes = useMemo(() => scale.steps.map((step) => note(root, step)), [root, scale.steps]);
   const questions = [
     { prompt: 'Which interval gives a major chord its bright quality?', choices: ['Minor 3rd', 'Major 3rd', 'Perfect 4th'], correct: 'Major 3rd', explanation: 'A major triad is built from root, major 3rd and perfect 5th.' },
     { prompt: 'How many notes are in a minor pentatonic scale?', choices: ['5', '6', '7'], correct: '5', explanation: 'Penta means five: root, ♭3, 4, 5 and ♭7.' },
