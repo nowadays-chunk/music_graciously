@@ -4,6 +4,9 @@ import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import PlatformShell from '../../components/music-platform/PlatformShell';
 import { DashboardGrid } from '../../components/music-platform/DashboardCards';
 import DashboardWorkspace from '../../components/music-platform/DashboardWorkspace';
+import GuitarLearningStudio from '../../components/music-platform/GuitarLearningStudio';
+import GuitarTheoryTrainer from '../../components/music-platform/GuitarTheoryTrainer';
+import AdaptiveLearningCoach from '../../components/music-platform/AdaptiveLearningCoach';
 import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
@@ -43,6 +46,9 @@ export default function StudentDashboardPage() {
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4}>
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
+            <GuitarLearningStudio role="student" userId={user.id} />
+            <GuitarTheoryTrainer />
+            <AdaptiveLearningCoach role="student" dashboard={dashboard} />
             <DashboardWorkspace role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
           </Stack>}
         </Stack>
