@@ -11,13 +11,13 @@ const shared=[
 ];
 const teacher=[
   branch('Workspace',[leaf('Overview','overview','summary'),leaf('Activity & reminders','overview','activity')]),
-  branch('Teaching',[branch('Classrooms',[leaf('Manage classrooms','classrooms','manage'),leaf('Create classroom','classrooms','create'),leaf('Announcements','classrooms','announcement')]),branch('Learning content',[leaf('Create assignment','assignments','create'),leaf('Published assignments','assignments','library'),leaf('Create task','tasks','create')]),branch('Assessment',[leaf('Review queue','tasks','review'),leaf('Assessment results','results')]),leaf('Lesson calendar','calendar'),leaf('Learning analytics','progress')]),
+  branch('Teaching',[branch('Classrooms',[leaf('Manage classrooms','classrooms','manage'),leaf('Create classroom','classrooms','create'),leaf('Announcements','classrooms','announcement')]),branch('Learning content',[leaf('Published assignments','assignments','library'),leaf('Create assignment','assignments','create'),leaf('Create task','tasks','create')]),branch('Assessment',[leaf('Review queue','tasks','review'),leaf('Assessment results','results')]),leaf('Lesson calendar','calendar'),leaf('Learning analytics','progress')]),
   ...shared.slice(0,2),
   branch('Preferences',[...shared[2].children,leaf('Teacher payouts','settings','payouts')])
 ];
 const student=[
   branch('My workspace',[leaf('Overview','overview','summary'),leaf('Activity & reminders','overview','activity')]),
-  branch('My learning',[branch('Classrooms',[leaf('My classrooms','classrooms','mine'),leaf('Discover classrooms','classrooms','discover')]),branch('Assigned work',[leaf('All assignments','assignments'),leaf('To do','tasks')]),leaf('Lesson calendar','calendar'),branch('Practice lab',[leaf('Instrument studio','practice','instrument-studio'),leaf('Music theory','practice','theory-trainer'),leaf('Ear training','practice','ear-training'),leaf('Performance analysis','practice','audio-analysis'),leaf('Practice recording','practice','practice-recording'),leaf('Practice journal','practice','log'),leaf('AI tutor','practice','tutor')]),branch('Progress',[leaf('Learning analytics','progress','analytics'),leaf('Practice recommendations','progress','coach')])]),
+  branch('My learning',[branch('Classrooms',[leaf('My classrooms','classrooms','mine'),leaf('Discover classrooms','classrooms','discover')]),branch('Assigned work',[leaf('All assignments','assignments'),leaf('To do','tasks')]),leaf('Lesson calendar','calendar'),branch('Practice lab',[leaf('Instrument studio','practice','instrument-studio'),leaf('Music theory','practice','theory-trainer'),leaf('Ear training','practice','ear-training'),leaf('Performance analysis','practice','audio-analysis'),leaf('Practice recording','practice','practice-recording'),branch('Practice journal',[leaf('Log practice','practice','log'),leaf('Practice history','practice','history')]),leaf('AI tutor','practice','tutor')]),branch('Progress',[leaf('Learning analytics','progress','analytics'),leaf('Practice recommendations','progress','coach')])]),
   ...shared
 ];
 export const dashboardTree=role=>role==='teacher'?teacher:student;
@@ -25,7 +25,7 @@ export function dashboardLeaves(tree,parents=[]){return tree.flatMap(node=>node.
 export function resolveDashboardLocation(role,query){
   const all=dashboardLeaves(dashboardTree(role));
   const section=typeof query.section==='string'?query.section:'overview';
-  const resource=typeof query.resource==='string'?query.resource:'';
+  const resource=typeof query.resource==='string'?query.resource:role==='teacher'&&section==='tasks'?'review':'';
   const options=all.filter(n=>n.section===section);
   return options.find(n=>(n.resource||'')===resource)||options[0]||all[0];
 }
