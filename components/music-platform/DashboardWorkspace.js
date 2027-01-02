@@ -71,9 +71,9 @@ function JobList({ title, jobs, kind }) {
 
 function FieldCard({ title, children }) {
   return (
-    <Card sx={{ border: '3px solid var(--brutal-ink, #111)', boxShadow: '4px 4px 0 var(--brutal-ink, #111)', bgcolor: 'white', height: '100%' }}>
-      <CardContent>
-        <Stack spacing={2}>
+    <Card sx={{ border: '3px solid var(--brutal-ink, #111)', boxShadow: { xs: '2px 2px 0 var(--brutal-ink, #111)', sm: '4px 4px 0 var(--brutal-ink, #111)' }, bgcolor: 'white', height: '100%', minWidth: 0 }}>
+      <CardContent sx={{ p: { xs: 2, sm: 2.5 }, '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
+        <Stack spacing={2} sx={{ minWidth: 0, '& .MuiFormControl-root': { width: '100%', minWidth: 0 }, '& .MuiButton-root': { width: { xs: '100%', sm: 'fit-content' }, minHeight: 44 }, '& audio': { maxWidth: '100%' } }}>
           <Typography variant="h5" sx={{ fontWeight: 950 }}>{title}</Typography>
           {children}
         </Stack>
@@ -242,11 +242,11 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
 
-      <Grid container spacing={3}>
+      <Grid container spacing={{ xs: 2, sm: 3 }} sx={{ minWidth: 0 }}>
         {isTeacher && (
           <>
             <Grid item xs={12} md={6}>
-              <FieldCard title="Create a classroom">
+              <FieldCard title="Step 1 · Create a classroom">
                 <TextField label="Classroom name" value={classroomName} onChange={(event) => setClassroomName(event.target.value)} required />
                 <TextField label="Instrument" value={classroomInstrument} onChange={(event) => setClassroomInstrument(event.target.value)} />
                 <Button
@@ -264,8 +264,9 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
               </FieldCard>
             </Grid>
             <Grid item xs={12} md={6}>
-              <FieldCard title="Publish an assignment">
-                <TextField select label="Classroom" name="classroom_id" value={assignmentForm.classroom_id} onChange={updateAssignment} required>
+              <FieldCard title="Step 2 · Create and publish an assignment">
+                {classrooms.length === 0 && <Alert severity="info">First create a classroom in Step 1. Once it appears here, you can create and assign work to that class.</Alert>}
+                <TextField select label="Classroom" name="classroom_id" value={assignmentForm.classroom_id} onChange={updateAssignment} required disabled={classrooms.length === 0}>
                   <MenuItem value="">Select a classroom</MenuItem>
                   {classrooms.map((classroom) => <MenuItem key={classroom.id} value={classroom.id}>{classroom.name}</MenuItem>)}
                 </TextField>
@@ -274,7 +275,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh 
                 <TextField label="Due date" name="due_at" type="datetime-local" value={assignmentForm.due_at} onChange={updateAssignment} InputLabelProps={{ shrink: true }} />
                 <Button
                   variant="contained"
-                  disabled={busy || !assignmentForm.classroom_id || !assignmentForm.title.trim()}
+                  disabled={busy || !classrooms.length || !assignmentForm.classroom_id || !assignmentForm.title.trim()}
                   onClick={() => runAction(createAssignmentFromDashboard, 'Assignment published.')}
                   sx={{ fontWeight: 900 }}
                 >
