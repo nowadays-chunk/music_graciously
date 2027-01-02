@@ -13,14 +13,14 @@ export function StatCard({ label, value, helper }) {
   );
 }
 
-export function ClassroomCard({ classroom }) {
+export function ClassroomCard({ classroom, role }) {
   return (
     <Card sx={{ width: '100%', minWidth: 0, border: '3px solid var(--brutal-ink, #111)', boxShadow: { xs: '4px 4px 0 var(--brutal-ink, #111)', sm: '6px 6px 0 var(--brutal-ink, #111)' }, bgcolor: 'white', boxSizing: 'border-box' }}>
       <CardContent>
         <Stack spacing={1}>
           <Typography variant="h5" sx={{ fontWeight: 950 }}>{classroom.name}</Typography>
           <Typography sx={{ fontWeight: 800 }}>{classroom.instrument || 'All instruments'} · {classroom.status}</Typography>
-          <Typography sx={{ fontWeight: 800 }}>{classroom.enrolled_students ?? classroom.enrolledStudents ?? 0} active students</Typography>
+          {role === 'teacher' && <Typography sx={{ fontWeight: 800 }}>{classroom.enrolled_students ?? classroom.enrolledStudents ?? 0} active students</Typography>}
           <Box sx={{ display: 'inline-flex', alignSelf: 'flex-start', px: 1.5, py: 0.75, bgcolor: 'var(--brutal-yellow, #ffd400)', border: '2px solid var(--brutal-ink, #111)', fontWeight: 950 }}>
             {((classroom.price_cents ?? classroom.priceCents ?? 0) / 100).toFixed(2)} {(classroom.currency || 'eur').toUpperCase()}
           </Box>
@@ -33,13 +33,13 @@ export function ClassroomCard({ classroom }) {
 export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], analytics = {} }) {
   const stats = role === 'teacher'
     ? [
-      { label: 'Classrooms', value: Math.max(Number(counts.teacher_classrooms || 0), classrooms.length), helper: 'Classes you manage' },
+      { label: 'Classrooms', value: counts.teacher_classrooms ?? classrooms.length, helper: 'Classes you manage' },
       { label: 'Active students', value: analytics.active_students, helper: 'Enrolled across your classrooms' },
       { label: 'Assignments', value: counts.teacher_assignments, helper: 'Draft or published' },
       { label: 'To review', value: analytics.pending_submissions, helper: 'Student submissions' },
     ]
     : [
-      { label: 'Classrooms', value: Math.max(Number(counts.student_classrooms || 0), classrooms.length), helper: 'Classes you attend' },
+      { label: 'Classrooms', value: counts.student_classrooms ?? classrooms.length, helper: 'Classes you attend' },
       { label: 'Assignments', value: analytics.assigned_assignments, helper: 'Published for your classes' },
       { label: 'Practice hours', value: (Number(analytics.practice_seconds || 0) / 3600).toFixed(1), helper: 'Total logged practice' },
       { label: 'Practice sessions', value: analytics.sessions_this_week, helper: 'This week' },
@@ -60,7 +60,7 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
         <Grid container spacing={3} sx={{ minWidth: 0 }}>
           {classrooms.length ? classrooms.map((classroom) => (
             <Grid item xs={12} md={4} key={classroom.id} sx={{ minWidth: 0 }}>
-              <ClassroomCard classroom={classroom} />
+              <ClassroomCard classroom={classroom} role={role} />
             </Grid>
           )) : (
             <Grid item xs={12}>
