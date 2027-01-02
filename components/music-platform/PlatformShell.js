@@ -8,8 +8,8 @@ export default function PlatformShell({ title, subtitle, children, actions, user
   const dashboardHref = userRole === 'teacher' ? '/dashboard/teacher' : '/dashboard/student';
   const navItems = ['teacher', 'student'].includes(userRole) ? [
     { href: dashboardHref, label: 'Dashboard' },
-    { href: '/assignments', label: 'Assignments' },
-    { href: '/tasks', label: 'Tasks' },
+    { href: dashboardHref+'?section=assignments', label: 'Assignments' },
+    { href: dashboardHref+'?section=tasks', label: 'Tasks' },
     { href: userRole === 'teacher' ? '/classrooms' : '/dashboard/student?section=classrooms', label: 'Classrooms' },
     { href: dashboardHref+'?section=calendar', label: 'Lessons' },
     { href: dashboardHref+'?section=messages', label: 'Messages' },
