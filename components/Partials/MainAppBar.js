@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     AppBar,
     Toolbar,
@@ -85,6 +85,17 @@ const authButtonSx = (bgcolor) => ({
 });
 
 const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
+    const headerRef = useRef(null);
+    useEffect(() => {
+        const header = headerRef.current;
+        if (!header) return;
+        const update = () => document.documentElement.style.setProperty('--mg-header-height', Math.ceil(header.getBoundingClientRect().height) + 'px');
+        update();
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+        observer?.observe(header);
+        window.addEventListener('resize', update);
+        return () => { observer?.disconnect(); window.removeEventListener('resize', update); };
+    }, []);
     const dispatch = useDispatch();
     const router = useRouter();
     const user = useStoredUser();
@@ -348,7 +359,7 @@ const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
 
     if (isHomepage) {
         return (
-            <AppBar position="fixed" elevation={0}>
+            <AppBar ref={headerRef} position="fixed" elevation={0}>
                 <Container maxWidth="xl">
                     {ToolbarContent}
                 </Container>
@@ -357,7 +368,7 @@ const MainAppBar = ({ open, handleDrawerToggle, isHomepage = false }) => {
     }
 
     return (
-        <AppBarStyled position="fixed" open={open} elevation={0}>
+        <AppBarStyled ref={headerRef} position="fixed" open={open} elevation={0}>
             {ToolbarContent}
         </AppBarStyled>
     );
