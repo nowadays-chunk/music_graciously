@@ -27,13 +27,13 @@ export default function InstrumentFingeringCoach({ instrument, root, sequence = 
       return { note, octave, label: note + octave, degree: index + 1 };
     });
   }, [instrument, root, sequence, intervals]);
-  if (!notes.length) return null;
-  const current = notes[Math.min(step, notes.length - 1)];
-  const rootSlug = root.replace('#', 'sharp');
   useEffect(() => {
     setStep(0);
     setCompleted([]);
   }, [instrument, root, exerciseType, sequence]);
+  if (!notes.length) return null;
+  const current = notes[Math.min(step, notes.length - 1)];
+  const rootSlug = root.replace('#', 'sharp');
   const completedCount = completed.length;
 
   function markCurrent() {
