@@ -27,7 +27,7 @@ export default function TeacherDashboardPage() {
   const section = sections.some(([id]) => id === router.query.section) ? router.query.section : 'overview';
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('teacher');
   const readiness = useLearningReadiness(user?.id);
-  const {dashboard,dashboardLoading,dashboardError,ready,loadDashboard,onClassroomSaved}=useDashboardData(user,'teacher');
+  const {dashboard,dashboardLoading,dashboardError,ready,membershipReady,loadDashboard,onClassroomSaved}=useDashboardData(user,'teacher');
 
   return (
     <>
@@ -40,8 +40,9 @@ export default function TeacherDashboardPage() {
           {dashboardLoading && !ready && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4} sx={{ width: '100%', minWidth: 0, mx: 'auto', '& > *': { minWidth: 0, maxWidth: '100%' } }}>
             <Box component="nav" aria-label="Dashboard sections" sx={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:1,width:'100%'}}>{sections.map(([id,label])=><Button key={id} component={Link} href={'/dashboard/teacher?section='+id} variant={section===id?'contained':'outlined'} aria-current={section===id?'page':undefined} sx={{minHeight:44,flex:{xs:'1 1 125px',sm:'0 0 auto'}}}>{label}</Button>)}</Box>
-            {['assignments','tasks'].includes(section) && <RoleListSection key={user.id+':'+section} mode={section} user={user} dashboard={dashboard} loading={dashboardLoading || !ready} onRefresh={()=>loadDashboard(user.id)} />}
-            {(section==='overview'||section==='classrooms') && <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
+            {!membershipReady && !dashboardLoading && <Alert severity="error" action={<Button onClick={loadDashboard}>Retry</Button>}>Saved classrooms could not be verified. Do not recreate them; retry the connection.</Alert>}
+            {['assignments','tasks'].includes(section) && <RoleListSection key={user.id+':'+section} mode={section} user={user} dashboard={dashboard} loading={dashboardLoading} onRefresh={()=>loadDashboard(user.id)} />}
+            {(section==='overview'||section==='classrooms') && membershipReady && <DashboardGrid role="teacher" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />}
 {['classrooms','tools'].includes(section) && <DashboardWorkspace section={section} role="teacher" dashboard={dashboard} userId={user.id} onClassroomSaved={onClassroomSaved} onRefresh={() => loadDashboard(user.id)} />}
             {section === 'settings' && (process.env.NEXT_PUBLIC_LEARNING_SUBSCRIPTIONS === 'true' && readiness.features.subscription_checkout && <LearningSubscription key={user.id} />)}
             {section === 'settings' && (process.env.NEXT_PUBLIC_TEACHER_CONNECT === 'true' && readiness.features.teacher_connect && <TeacherConnectOnboarding key={user.id} userId={user.id} />)}
