@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { createClassroomMessage, createClassroomThread, fetchClassroomMessages } from '../../lib/musicGraciouslyApi';
+import { createClassroomMessage, fetchClassroomMessages, musicApi } from '../../lib/musicGraciouslyApi';
+
+import {futureLocalStart,localDateTime,lessonError} from '../../lib/lessonScheduling';
 
 function readMeta(message) {
   if (!message?.metadata) return {};
@@ -25,6 +27,7 @@ export default function LessonCalendar({ role, userId, classrooms = [], readOnly
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const isTeacher = role === 'teacher';
+  useEffect(()=>{setSelectedClassroom(old=>classrooms.some(c=>String(c.id)===old&&c.status==='active')?old:String(classrooms.find(c=>c.status==='active')?.id||''));},[classrooms]);
 
   const load = useCallback(async () => {
     if (!classrooms.length) { setMessages([]); return; }
@@ -67,9 +70,10 @@ export default function LessonCalendar({ role, userId, classrooms = [], readOnly
 
   async function publishSlot(event) {
     event.preventDefault();
-    if (!selectedClassroom || !startsAt || !userId) return;
-    const start = new Date(startsAt);
-    if (Number.isNaN(start.getTime()) || start.getTime() <= Date.now()) {
+    if (!selectedClassroom || !userId) {setError('Select a published classroom.');return;}
+    const iso=futureLocalStart(startsAt);
+    const start = new Date(iso||NaN);
+    if (!iso) {
       setError('Choose a future date and time.');
       return;
     }
@@ -86,22 +90,12 @@ export default function LessonCalendar({ role, userId, classrooms = [], readOnly
     setSaving(true); setError(''); setNotice('');
     try {
       const classroom = classrooms.find((item) => String(item.id) === String(selectedClassroom));
-      const thread = await createClassroomThread({
-        classroom_id: selectedClassroom,
-        title: 'Lesson slot · ' + formatDate(start.toISOString()),
-        thread_type: 'lesson_slot',
-      });
-      await createClassroomMessage({
-        thread_id: thread.thread.id,
-        sender_id: userId,
-        body: 'A lesson slot is available. Students can request this time from the lesson calendar.',
-        metadata: { kind: 'lesson-slot', starts_at: start.toISOString(), duration_minutes: Number(duration), teacher_id: userId, classroom_id: selectedClassroom },
-      });
+      await musicApi.post('/api/learning/lessons/legacy/publish',{classroom_id:selectedClassroom,starts_at:iso,duration_minutes:minutes});
       setNotice('Lesson slot published for ' + (classroom?.name || 'the classroom') + '.');
       setStartsAt('');
       await load();
     } catch (saveError) {
-      setError(saveError?.response?.data?.detail || saveError.message || 'Could not publish the lesson slot.');
+      setError(lessonError(saveError));
     } finally { setSaving(false); }
   }
 
@@ -169,10 +163,10 @@ export default function LessonCalendar({ role, userId, classrooms = [], readOnly
             <Stack component="form" onSubmit={publishSlot} spacing={1.5} sx={{ p: 2, border: '1px solid #ddd', borderRadius: 2 }}>
               <Typography fontWeight={900}>Publish an available lesson</Typography>
               <TextField select label="Classroom" value={selectedClassroom} onChange={(event) => setSelectedClassroom(event.target.value)} required fullWidth>
-                {classrooms.filter((item) => item.status === 'active').map((item) => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
+                {classrooms.filter((item) => item.status === 'active').map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
               </TextField>
               <Typography variant="caption">Times are entered and displayed in your device’s local time zone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).</Typography>
-              <TextField label="Start date and time" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} InputLabelProps={{ shrink: true }} required fullWidth />
+              <TextField label="Lesson start (date and time)" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} InputLabelProps={{ shrink: true }} inputProps={{min:localDateTime(Date.now()+60000)}} helperText="Choose a future lesson start. No assignment due date is needed." required fullWidth />
               <TextField label="Duration (minutes)" type="number" value={duration} onChange={(event) => setDuration(event.target.value)} inputProps={{ min: 15, max: 180, step: 15 }} fullWidth />
               <Button type="submit" variant="contained" disabled={saving || loading || !selectedClassroom || !startsAt || Number(duration) < 15 || Number(duration) > 180}>Publish lesson time</Button>
             </Stack>
