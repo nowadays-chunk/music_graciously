@@ -37,7 +37,7 @@ function getExerciseAssessment(submission) {
 }
 
 function cleanAssignmentDescription(description) {
-  return String(description || '').replace(/\\n?\\n?<!--GUITAR_EXERCISE_V1:[^>]+-->/, '').trim();
+  return String(description || '').replace(/\n?\n?<!--GUITAR_EXERCISE_V1:[^>]+-->/, '').trim();
 }
 
 function messageForError(error) {
