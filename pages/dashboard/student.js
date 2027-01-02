@@ -50,7 +50,7 @@ export default function StudentDashboardPage() {
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
             <GuitarLearningStudio role="student" userId={user.id} />
             <GuitarTheoryTrainer />
-            <GuitarAudioAnalysis />
+            <GuitarAudioAnalysis assignments={dashboard.assignments} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
             <AdaptiveLearningCoach role="student" dashboard={dashboard} />
             <PracticeRecordingReview userId={user.id} />
             <DashboardWorkspace role="student" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
