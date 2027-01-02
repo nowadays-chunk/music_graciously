@@ -5,6 +5,8 @@ import {
   Card,
   CardContent,
   Chip,
+  Checkbox,
+  FormControlLabel,
   Grid,
   LinearProgress,
   MenuItem,
@@ -102,7 +104,7 @@ function FieldCard({ title, children }) {
   );
 }
 
-export default function DashboardWorkspace({ role, dashboard, userId, onRefresh, section = 'all' }) {
+export default function DashboardWorkspace({ role, dashboard, userId, onRefresh, onClassroomSaved, section = 'all' }) {
   const isTeacher = role === 'teacher';
   const [classrooms, setClassrooms] = useState(dashboard.classrooms || []);
   const assignments = dashboard.assignments || [];
@@ -112,6 +114,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
   const [busy, setBusy] = useState(false);
   const [musicJobs, setMusicJobs] = useState(dashboard.generationJobs || []);
   const [transcriptions, setTranscriptions] = useState(dashboard.transcriptions || []);
+  const [publishNow,setPublishNow]=useState(true);
   const [classroomName, setClassroomName] = useState('');
   const [classroomInstrument, setClassroomInstrument] = useState('');
   const [assignmentForm, setAssignmentForm] = useState({ classroom_id: '', title: '', description: '', due_at: '' });
@@ -273,13 +276,14 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
               <FieldCard title="Step 1 · Create a classroom">
                 <TextField label="Classroom name" value={classroomName} onChange={(event) => setClassroomName(event.target.value)} required />
                 <TextField label="Instrument" value={classroomInstrument} onChange={(event) => setClassroomInstrument(event.target.value)} />
+                <FormControlLabel control={<Checkbox checked={publishNow} onChange={event=>setPublishNow(event.target.checked)} />} label="Publish now so students can join and assignments can be created" />
                 <Button
                   variant="contained"
                   disabled={busy || !classroomName.trim()}
                   onClick={() => runAction(async () => {
-                    const result = await createClassroom({ teacher_id: userId, name: classroomName, instrument: classroomInstrument });
+                    const result = await createClassroom({ teacher_id: userId, name: classroomName, instrument: classroomInstrument, publish_now: publishNow });
                     const created = result.classroom;
-                    if (created) setClassrooms((current) => [created, ...current.filter((item) => item.id !== created.id)]);
+                    if (created) {setClassrooms((current) => [created, ...current.filter((item) => item.id !== created.id)]);onClassroomSaved?.(created);}
                     setClassroomName('');
                     setClassroomInstrument('');
                   }, 'Classroom created.')}
@@ -302,7 +306,7 @@ export default function DashboardWorkspace({ role, dashboard, userId, onRefresh,
                       <Button variant="contained" disabled={busy} onClick={() => runAction(async () => {
                         const result = await releaseClassroom(classroom.id);
                         const released = result.classroom;
-                        if (released) setClassrooms((current) => current.map((item) => item.id === released.id ? released : item));
+                        if (released) {setClassrooms((current) => current.map((item) => item.id === released.id ? released : item));onClassroomSaved?.(released);}
                       }, 'Classroom released. Students can now discover and join it.')}>Release to students</Button>
                     ) : <Chip size="small" color="success" label="Visible to students" />}
                   </Stack>
