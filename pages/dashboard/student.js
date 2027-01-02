@@ -19,12 +19,14 @@ import StudentClassroomDiscovery from '../../components/music-platform/StudentCl
 import TransactionalLessonCalendar from '../../components/music-platform/TransactionalLessonCalendar';
 import LessonCalendar from '../../components/music-platform/LessonCalendar';
 import { fetchStudentDashboard } from '../../lib/musicGraciouslyApi';
+import useLearningReadiness from '../../lib/useLearningReadiness';
 import useAuthenticatedUser from '../../lib/useAuthenticatedUser.js';
 
 const EMPTY_DASHBOARD = { counts: {}, analytics: {}, classrooms: [], assignments: [], submissions: [], practiceSessions: [], messages: [], generationJobs: [], transcriptions: [] };
 
 export default function StudentDashboardPage() {
   const { user, loading: authLoading, error: authError, retry } = useAuthenticatedUser('student');
+  const readiness = useLearningReadiness(user?.id);
   const [dashboard, setDashboard] = useState(EMPTY_DASHBOARD);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [dashboardError, setDashboardError] = useState('');
@@ -65,11 +67,12 @@ export default function StudentDashboardPage() {
           {dashboardLoading && <Box sx={{ display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>}
           {user && <Stack spacing={4}>
             <DashboardGrid role="student" counts={dashboard.counts} classrooms={dashboard.classrooms} analytics={dashboard.analytics} />
-            <NotificationPreferences key={user.id} userId={user.id} />
+            {readiness.features.notification_preferences && <NotificationPreferences key={user.id} userId={user.id} />}
+            {readiness.checked && !readiness.features.private_messages && <Alert severity="info">Some new learning services are temporarily unavailable. Your existing classroom tools remain accessible.</Alert>}
             <DashboardNotifications userId={user.id} role="student" dashboard={dashboard} onRefresh={() => loadDashboard(user.id)} />
             <StudentClassroomDiscovery userId={user.id} enrolledClassrooms={dashboard.classrooms} onJoined={() => loadDashboard(user.id)} />
-            {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' ? <TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} /> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />}
-            <PrivateMessageInbox key={user.id} role="student" userId={user.id} />
+            {process.env.NEXT_PUBLIC_TRANSACTIONAL_LESSONS === 'true' && readiness.features.lessons ? <TransactionalLessonCalendar key={user.id} role="student" userId={user.id} classrooms={dashboard.classrooms} /> : <LessonCalendar role="student" userId={user.id} classrooms={dashboard.classrooms} />}
+            {readiness.features.private_messages && <PrivateMessageInbox key={user.id} role="student" userId={user.id} />}
             <ClassroomMessageCenter role="student" userId={user.id} classrooms={dashboard.classrooms} onRefresh={() => loadDashboard(user.id)} />
             <InstrumentLearningStudio role="student" userId={user.id} />
             <GuitarTheoryTrainer />
