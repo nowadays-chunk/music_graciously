@@ -70,7 +70,7 @@ export default function RoleListPage({ mode }) {
     try {
       if (isTeacher) {
         const draft = drafts[item.id] || {};
-        await reviewAssignmentSubmission(item.assignment_id, item.id, {teacher_id:user.id, grade:draft.grade == null || draft.grade === '' ? null : Number(draft.grade), teacher_feedback:draft.feedback || '', status:'reviewed'});
+        await reviewAssignmentSubmission(item.assignment_id, item.id, {teacher_id:user.id, rating:Number(draft.rating ?? item.rating), teacher_feedback:draft.feedback || '', status:'reviewed'});
       } else {
         await submitAssignment(item.id, {student_id:user.id, practice_seconds:Math.max(0, Math.round(Number(drafts[item.id]?.minutes || 0)*60))});
       }
@@ -124,6 +124,8 @@ export default function RoleListPage({ mode }) {
                       </Typography>
                       {item.description && <Typography sx={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{String(item.description).replace(/<!--(?:MUSIC_EXERCISE_V2|GUITAR_EXERCISE_V1):[^>]+-->/g, '').trim()}</Typography>}
                       {(!isTeacher || !task) && <AssignmentAttachments key={item.id} assignmentId={item.id} teacher={isTeacher} />}
+                      {item.rating != null && <Chip label={'Rating: '+item.rating+'/10'} size="small" sx={{alignSelf:'flex-start'}} />}
+                      {!isTeacher && item.component_key && item.component_key !== 'general' && <Button component={Link} href={item.component_key === 'ear-training' ? '/ear-training' : '/dashboard/student#'+item.component_key}>Open practice component</Button>}
                       {item.teacher_feedback && <Alert severity="info">Teacher feedback: {item.teacher_feedback}</Alert>}
                       {task && isTeacher && item.practice_seconds != null && (
                         <Typography variant="body2">
@@ -131,9 +133,9 @@ export default function RoleListPage({ mode }) {
                         </Typography>
                       )}
                       {isTeacher && task && <Stack spacing={1}>
-                        <TextField label="Grade (optional)" type="number" inputProps={{min:0,max:item.max_grade || 1000}} value={drafts[item.id]?.grade ?? ''} onChange={e => change(item.id,'grade',e.target.value)} />
+                        <TextField label="Rating (1–10)" type="number" inputProps={{min:1,max:10,step:1}} value={drafts[item.id]?.rating ?? item.rating ?? ''} onChange={e => change(item.id,'rating',e.target.value)} />
                         <TextField label="Feedback" multiline value={drafts[item.id]?.feedback || ''} onChange={e => change(item.id,'feedback',e.target.value)} />
-                        <Button variant="contained" disabled={Boolean(busy)} onClick={() => act(item)}>Save review</Button>
+                        <Button variant="contained" disabled={Boolean(busy) || !Number.isInteger(Number(drafts[item.id]?.rating ?? item.rating)) || Number(drafts[item.id]?.rating ?? item.rating)<1 || Number(drafts[item.id]?.rating ?? item.rating)>10} onClick={() => act(item)}>Save review</Button>
                       </Stack>}
                       {!isTeacher && !['submitted','reviewed'].includes(item.submission_status) && <Stack spacing={1}>
                         <TextField label="Practice minutes" type="number" inputProps={{min:0,max:1440}} value={drafts[item.id]?.minutes ?? ''} onChange={e => change(item.id,'minutes',e.target.value)} />

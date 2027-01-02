@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 
 export function StatCard({ label, value, helper }) {
   return (
@@ -47,31 +47,31 @@ export function DashboardGrid({ role = 'student', counts = {}, classrooms = [], 
 
   return (
     <Stack spacing={4} sx={{ width: '100%', minWidth: 0 }}>
-      <Grid container spacing={3} sx={{ minWidth: 0 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))" }, gap: {xs:2,sm:3}, minWidth: 0 }}>
         {stats.map((stat) => (
-          <Grid item xs={6} sm={6} md={3} key={stat.label} sx={{ minWidth: 0 }}>
+          <Box key={stat.label} sx={{ minWidth: 0 }}>
             <StatCard label={stat.label} value={stat.value} helper={stat.helper} />
-          </Grid>
+          </Box>
         ))}
-      </Grid>
+      </Box>
 
       <Box>
         <Typography variant="h4" sx={{ fontWeight: 950, mb: 2 }}>Classrooms</Typography>
-        <Grid container spacing={3} sx={{ minWidth: 0 }}>
+        <Box sx={{ display:"grid",gridTemplateColumns:{xs:"minmax(0,1fr)",sm:"repeat(2,minmax(0,1fr))",md:"repeat(3,minmax(0,1fr))"},gap:{xs:2,sm:3},minWidth:0 }}>
           {classrooms.length ? classrooms.map((classroom) => (
-            <Grid item xs={12} md={4} key={classroom.id} sx={{ minWidth: 0 }}>
+            <Box key={classroom.id} sx={{ minWidth: 0 }}>
               <ClassroomCard classroom={classroom} role={role} />
-            </Grid>
+            </Box>
           )) : (
-            <Grid item xs={12}>
+            <Box sx={{gridColumn:"1 / -1"}}>
               <Card sx={{ border: '3px dashed var(--brutal-ink, #111)', bgcolor: 'white' }}>
                 <CardContent>
                   <Typography sx={{ fontWeight: 900 }}>{role === 'teacher' ? 'Create your first classroom to assign exercises.' : 'Find and join a classroom below to start learning.'}</Typography>
                 </CardContent>
               </Card>
-            </Grid>
+            </Box>
           )}
-        </Grid>
+        </Box>
       </Box>
     </Stack>
   );
