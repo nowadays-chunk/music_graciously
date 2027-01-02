@@ -7,6 +7,7 @@ import DashboardWorkspace from '../../components/music-platform/DashboardWorkspa
 import InstrumentLearningStudio from '../../components/music-platform/InstrumentLearningStudio';
 import GuitarTheoryTrainer from '../../components/music-platform/GuitarTheoryTrainer';
 import AdaptiveLearningCoach from '../../components/music-platform/AdaptiveLearningCoach';
+import LearningProgressPanel from '../../components/music-platform/LearningProgressPanel';
 import AIGuitarTutor from '../../components/music-platform/AIGuitarTutor';
 import TeacherLessonPlanner from '../../components/music-platform/TeacherLessonPlanner';
 import { fetchTeacherDashboard } from '../../lib/musicGraciouslyApi';
@@ -51,6 +52,7 @@ export default function TeacherDashboardPage() {
             <InstrumentLearningStudio role="teacher" userId={user.id} />
             <GuitarTheoryTrainer />
             <TeacherLessonPlanner teacherId={user.id} classrooms={dashboard.classrooms} />
+            <LearningProgressPanel role="teacher" progress={dashboard.learningProgress} />
             <AdaptiveLearningCoach role="teacher" dashboard={dashboard} />
             <AIGuitarTutor role="teacher" />
             <DashboardWorkspace role="teacher" dashboard={dashboard} userId={user.id} onRefresh={() => loadDashboard(user.id)} />
